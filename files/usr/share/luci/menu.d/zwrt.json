@@ -1,0 +1,10 @@
+{
+	"admin/zwrt": {
+		"title": "ZWRT",
+		"order": 90,
+		"action": {
+			"type": "view",
+			"path": "zwrt"
+		}
+	}
+}

@@ -1,0 +1,39 @@
+From: ZWRT
+Subject: [PATCH] wifi: ath11k: skip firmware-2.bin probe on AHB radios
+
+AHB radios (IPQ5018/QCN6122, IPQ6018) ship the legacy split
+firmware layout (q6_fw.mbn/m3_fw.mbn), never the API2 container.
+ath11k_fw_pre_init() probes for firmware-2.bin on every boot,
+always misses on these boards, and falls back to the API1 path.
+The miss is silent in the kernel (firmware_request_nowarn), but
+OpenWrt's procd firmware hotplug logs it as a daemon error on
+every boot:
+
+  procd: Could not find firmware
+  /lib/firmware/ath11k/IPQ5018/hw1.0/firmware-2.bin
+
+Go straight to the API1 path AHB boards already take. PCI radios
+(QCA6390/WCN6855) keep the API2 probe. Real missing-firmware
+errors for the files these boards do load (q6_fw.mbn, board,
+caldata) are unaffected.
+
+--- a/drivers/net/wireless/ath/ath11k/fw.c
++++ b/drivers/net/wireless/ath/ath11k/fw.c
+@@ -147,6 +147,17 @@ err:
+ int ath11k_fw_pre_init(struct ath11k_base *ab)
+ {
+ 	int ret;
++
++	/* AHB radios ship the legacy split firmware layout, never
++	 * the API2 container, so the firmware-2.bin probe below
++	 * always misses there. Take the API1 path directly.
++	 */
++	if (ab->hif.bus == ATH11K_BUS_AHB) {
++		ab->fw.api_version = 1;
++		ath11k_dbg(ab, ATH11K_DBG_BOOT, "using fw api %d\n",
++			   ab->fw.api_version);
++		return 0;
++	}
+ 
+ 	ret = ath11k_fw_request_firmware_api_n(ab, ATH11K_FW_API2_FILE);
+ 	if (ret == 0) {

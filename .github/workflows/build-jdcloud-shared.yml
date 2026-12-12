@@ -253,6 +253,12 @@ jobs:
           P=998-ath11k-dp-rx-frag-double-free.patch
           test -f "patches/$P" || { echo "::error::Missing patch file: patches/$P" >&2; exit 1; }
           cp "patches/$P" "$ATH11K_DIR/$P"
+          # AHB radios ship the legacy split firmware layout, never
+          # the API2 container; skip the firmware-2.bin probe that
+          # procd logs as a daemon error on every boot.
+          P=998-ath11k-skip-fw-api2-probe-on-ahb.patch
+          test -f "patches/$P" || { echo "::error::Missing patch file: patches/$P" >&2; exit 1; }
+          cp "patches/$P" "$ATH11K_DIR/$P"
           ls -l "$ATH11K_DIR"/998-ath11k-*.patch
 
       - name: Load custom configuration (DIY script)
