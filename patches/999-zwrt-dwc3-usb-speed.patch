@@ -1,0 +1,30 @@
+--- a/drivers/usb/dwc3/core.c
++++ b/drivers/usb/dwc3/core.c
+@@ -38,6 +38,16 @@
+ #include "gadget.h"
+ #include "io.h"
+ 
++/*
++ * ZWRT: runtime USB speed override. USB 3.0 signalling interferes
++ * with 2.4 GHz WiFi; default to high-speed (USB 2.0) and let the
++ * user opt into SuperSpeed from LuCI. Written via
++ * /sys/module/dwc3/parameters/zwrt_usb_speed before re-binding.
++ */
++static char *zwrt_usb_speed = "high-speed";
++module_param(zwrt_usb_speed, charp, 0644);
++MODULE_PARM_DESC(zwrt_usb_speed, "ZWRT USB speed override: high-speed or super-speed");
++
+ #include "debug.h"
+ #include "../host/xhci-ext-caps.h"
+ 
+@@ -1683,6 +1693,10 @@
+ 	tx_fifo_resize_max_num = 6;
+ 
+ 	dwc->maximum_speed = usb_get_maximum_speed(dev);
++	if (zwrt_usb_speed && !strcmp(zwrt_usb_speed, "high-speed"))
++		dwc->maximum_speed = USB_SPEED_HIGH;
++	else if (zwrt_usb_speed && !strcmp(zwrt_usb_speed, "super-speed"))
++		dwc->maximum_speed = USB_SPEED_SUPER;
+ 	dwc->max_ssp_rate = usb_get_maximum_ssp_rate(dev);
+ 	dwc->dr_mode = usb_get_dr_mode(dev);
+ 	dwc->hsphy_mode = of_usb_get_phy_mode(dev->of_node);

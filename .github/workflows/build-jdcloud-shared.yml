@@ -260,6 +260,11 @@ jobs:
           test -f "patches/$P" || { echo "::error::Missing patch file: patches/$P" >&2; exit 1; }
           cp "patches/$P" "$ATH11K_DIR/$P"
           ls -l "$ATH11K_DIR"/998-ath11k-*.patch
+          # ZWRT USB speed override kernel patch (dwc3)
+          KPATCH_DIR="openwrt/target/linux/qualcommax/patches-6.12"
+          mkdir -p "$KPATCH_DIR"
+          cp patches/999-zwrt-dwc3-usb-speed.patch "$KPATCH_DIR/"
+          ls -l "$KPATCH_DIR"/999-zwrt-dwc3-usb-speed.patch
 
       - name: Load custom configuration (DIY script)
         run: |
