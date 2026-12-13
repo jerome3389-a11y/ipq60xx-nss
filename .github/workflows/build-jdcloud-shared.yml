@@ -237,32 +237,6 @@ jobs:
           # Record the exact feed commits actually installed.
           ./scripts/feeds list -r | sort > ../feeds-installed.txt || true
 
-      # LuCI flash page: free memory before the firmware upload.
-      # The upload lands in /tmp (tmpfs); on small-RAM boards it can
-      # OOM-kill uhttpd at 100% (page refreshes, no error, no
-      # upgrade). Patch handleSysupgrade to run the pre-upgrade
-      # helper first. Fail the build if the anchor line is gone
-      # (LuCI changed) instead of silently shipping without it.
-      - name: Patch LuCI flash page to free memory before upload
-        run: |
-          set -Eeuo pipefail
-          cd openwrt
-          F="feeds/luci/modules/luci-mod-system/htdocs/luci-static/resources/view/system/flash.js"
-          test -f "$F" || { echo "::error:: $F not found"; exit 1; }
-          python3 - "$F" <<'PYEOF2'
-          import sys
-          p = sys.argv[1]
-          s = open(p).read()
-          old = "return ui.uploadFile('/tmp/firmware.bin', ev.target.firstChild)"
-          new = ("return fs.exec('/usr/sbin/zwrt-preupgrade')"
-                 ".catch(function() { return null; })"
-                 ".then(L.bind(function() { return ui.uploadFile('/tmp/firmware.bin', ev.target.firstChild); }, this))")
-          assert s.count(old) == 1, 'flash.js anchor not found exactly once'
-          open(p, 'w').write(s.replace(old, new))
-          print('flash.js patched')
-          PYEOF2
-          grep -q 'zwrt-preupgrade' "$F" || { echo "::error:: flash.js patch did not land"; exit 1; }
-
       - name: Apply ath11k patch
         run: |
           set -Eeuo pipefail

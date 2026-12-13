@@ -251,7 +251,7 @@ set_sysctl() {
 }
 
 set_sysctl vm.min_free_kbytes 16384
-set_sysctl vm.swappiness 100
+set_sysctl vm.swappiness 10
 set_sysctl net.core.netdev_max_backlog 10000
 set_sysctl kernel.printk '0 0 0 0'
 
