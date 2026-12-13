@@ -148,6 +148,14 @@ replace_checked \
 rm -rf package/luci-theme-argon package/luci-app-argon-config
 fetch_source https://github.com/jerrykuku/luci-theme-argon package/luci-theme-argon Makefile master ARGON_THEME_COMMIT
 fetch_source https://github.com/jerrykuku/luci-app-argon-config package/luci-app-argon-config Makefile master ARGON_CONFIG_COMMIT
+# Disk manager (2026-12-14): luci-app-diskman is not in the feeds.
+# Upstream layout is applications/luci-app-diskman + Parted.Makefile;
+# flatten into package/ like Argon.
+rm -rf package/luci-app-diskman package/parted /tmp/luci-app-diskman-src
+fetch_source https://github.com/lisaac/luci-app-diskman /tmp/luci-app-diskman-src applications/luci-app-diskman/Makefile master DISKMAN_COMMIT
+cp -r /tmp/luci-app-diskman-src/applications/luci-app-diskman package/luci-app-diskman
+mkdir -p package/parted
+cp /tmp/luci-app-diskman-src/Parted.Makefile package/parted/Makefile
 
 # --- 3. Athena LED app (latest master — RE-CS-02 only in effect) ---
 # Fetched for every build (source only); only the re-cs-02 config
