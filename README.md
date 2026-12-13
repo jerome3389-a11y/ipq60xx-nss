@@ -65,7 +65,7 @@ NSS 栈来自基础树的 qualcommax 默认包：`qca-nss-dp`、`nss-ifb`、`qca
 | 项目 | 默认值 |
 | --- | --- |
 | WiFi 2.4G SSID | OpenWrt |
-| WiFi 5G SSID | OpenWrt_5G |
+| WiFi 5G SSID | ZWRT_5G |
 | WiFi 密码 | 12345678（WPA2） |
 | Root 密码 | password |
 | LAN IP | 192.168.1.1（固件默认） |

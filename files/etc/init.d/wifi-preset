@@ -1,6 +1,6 @@
 #!/bin/sh /etc/rc.common
 # One-shot WiFi preset for the JDCloud RE-SS-01 / RE-CS-02.
-# Same preset as the CR880X build: SSID OpenWrt / OpenWrt_5G, psk2,
+# Same preset as the CR880X build: SSID ZWRT / ZWRT_5G, psk2,
 # key 12345678, 5G: CN, ch36; 2G: auto, HE20; 802.11k/v on,
 # multicast to unicast on. 5G width follows the hardware: RE-SS-01
 # (QCN6122) tops out at HE80, RE-CS-02 (QCN9074) does HE160.
@@ -76,12 +76,12 @@ start() {
 			uci set "wireless.radio$_n.country='CN'"
 			uci set "wireless.radio$_n.channel='36'"
 			uci set "wireless.radio$_n.htmode='$_ht5'"
-			uci set "wireless.default_radio$_n.ssid='OpenWrt_5G'"
+			uci set "wireless.default_radio$_n.ssid='ZWRT_5G'"
 		else
 			uci set "wireless.radio$_n.band='2g'"
 			uci set "wireless.radio$_n.channel='auto'"
 			uci set "wireless.radio$_n.htmode='HE20'"
-			uci set "wireless.default_radio$_n.ssid='OpenWrt'"
+			uci set "wireless.default_radio$_n.ssid='ZWRT'"
 		fi
 		uci set "wireless.radio$_n.cell_density='0'"
 		uci set "wireless.radio$_n.disabled='0'"

@@ -290,7 +290,7 @@ jobs:
             Flash: see the install section in the README. First install uses factory.bin; upgrade from a running OpenWrt uses sysupgrade.bin.
 
             Default credentials (public defaults, change after flashing if you want):
-            - WiFi: SSID OpenWrt (2.4G) / OpenWrt_5G (5G), password 12345678 (WPA2)
+            - WiFi: SSID ZWRT (2.4G) / ZWRT_5G (5G), password 12345678 (WPA2)
             - Root: password
             - LAN: 192.168.1.1, hostname OpenWrt
             - Proxy core installed, unconfigured — manage it in LuCI (homeproxy).
