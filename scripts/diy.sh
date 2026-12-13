@@ -145,9 +145,15 @@ replace_checked \
 # openwrt-ci-roc clones into feeds/luci/ and has no defconfig guard,
 # so a silent drop there would go unnoticed). Recorded in third-party-sources.txt by the
 # workflow step that calls this script.
-rm -rf package/luci-theme-argon package/luci-app-argon-config
+rm -rf package/luci-theme-argon package/luci-app-argon-config package/luci-app-iperf3
 fetch_source https://github.com/jerrykuku/luci-theme-argon package/luci-theme-argon Makefile master ARGON_THEME_COMMIT
 fetch_source https://github.com/jerrykuku/luci-app-argon-config package/luci-app-argon-config Makefile master ARGON_CONFIG_COMMIT
+# LAN speed test page (2026-12-14, same as CR880x): not in the feeds,
+# cloned into package/ like Argon. Its Makefile includes ../../luci.mk
+# (feed layout); point it at the luci feed copy.
+fetch_source https://github.com/Gevatter-Tod/luci-app-iperf3 package/luci-app-iperf3 Makefile master IPERF3_APP_COMMIT
+sed -i 's|include ../../luci.mk|include $(TOPDIR)/feeds/luci/luci.mk|' package/luci-app-iperf3/Makefile
+grep -q 'feeds/luci/luci.mk' package/luci-app-iperf3/Makefile
 
 # --- 3. Athena LED app (latest master — RE-CS-02 only in effect) ---
 # Fetched for every build (source only); only the re-cs-02 config
