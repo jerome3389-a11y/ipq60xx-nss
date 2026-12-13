@@ -5,8 +5,8 @@
 # means adding a job here.
 #
 # Device selection maps to hardware:
-#   re-ss-01 = JDCloud RE-SS-01 (Arthur, IPQ6018, 512 MB, eMMC)
-#   re-cs-02 = JDCloud RE-CS-02 (Athena, IPQ6018 + QCN9074, UNTESTED)
+#   re-ss-01 = JDCloud RE-SS-01 (IPQ6000, eMMC)
+#   re-cs-02 = JDCloud RE-CS-02 (IPQ6010 + QCN9074, UNTESTED)
 #   all      = build BOTH devices in one run (default)
 # Selecting the wrong device builds the wrong firmware — check the
 # mapping before you trigger.
@@ -22,7 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       device:
-        description: "Device to build: all = RE-SS-01 + RE-CS-02 (same run, same HEAD, default); re-ss-01 = JDCloud RE-SS-01 (Arthur) only; re-cs-02 = JDCloud RE-CS-02 (Athena, UNTESTED) only"
+        description: "Device to build: all = RE-SS-01 + RE-CS-02 (same run, same HEAD, default); re-ss-01 = JDCloud RE-SS-01 only; re-cs-02 = JDCloud RE-CS-02 (UNTESTED) only"
         required: true
         default: "all"
         type: choice
@@ -50,7 +50,7 @@ permissions:
 
 jobs:
   build-re-ss-01:
-    name: Build JDCloud RE-SS-01 (Arthur)
+    name: Build JDCloud RE-SS-01
     if: inputs.device == 'all' || inputs.device == 're-ss-01'
     uses: ./.github/workflows/build-jdcloud-shared.yml
     with:
@@ -62,7 +62,7 @@ jobs:
       actions: write
 
   build-re-cs-02:
-    name: Build JDCloud RE-CS-02 (Athena, UNTESTED)
+    name: Build JDCloud RE-CS-02 (UNTESTED)
     if: inputs.device == 'all' || inputs.device == 're-cs-02'
     uses: ./.github/workflows/build-jdcloud-shared.yml
     with:
@@ -190,10 +190,10 @@ jobs:
               [ -e "$f" ] || continue
               b="$(basename "$f")"
               case "$b" in
-                RE-SS-01-*factory.bin) echo "- RE-SS-01 (JDCloud RE-SS-01, Arthur) 首次安装: $b" ;;
-                RE-SS-01-*sysupgrade.bin) echo "- RE-SS-01 (JDCloud RE-SS-01, Arthur) 升级: $b" ;;
-                RE-CS-02-*factory.bin) echo "- RE-CS-02 (JDCloud RE-CS-02, Athena, 未测试) 首次安装: $b" ;;
-                RE-CS-02-*sysupgrade.bin) echo "- RE-CS-02 (JDCloud RE-CS-02, Athena, 未测试) 升级: $b" ;;
+                RE-SS-01-*factory.bin) echo "- RE-SS-01 (JDCloud RE-SS-01) first install: $b" ;;
+                RE-SS-01-*sysupgrade.bin) echo "- RE-SS-01 (JDCloud RE-SS-01) upgrade: $b" ;;
+                RE-CS-02-*factory.bin) echo "- RE-CS-02 (JDCloud RE-CS-02, untested) first install: $b" ;;
+                RE-CS-02-*sysupgrade.bin) echo "- RE-CS-02 (JDCloud RE-CS-02, untested) upgrade: $b" ;;
                 *) echo "- $b" ;;
               esac
             done
@@ -239,20 +239,20 @@ jobs:
           }
           while IFS= read -r subject; do
             case "$subject" in
-              *sysupgrade*) add sysupgrade "新增 sysupgrade 升级文件：运行中的系统可以直接升级，不用进 U-Boot 重刷" ;;
-              *pin*|*Pin*) add upstream "底层（系统 / 网络加速驱动）更新到最新" ;;
-              *LuCI*|*luci*|*中文*|*language*) add luci "管理界面 / 语言相关更新" ;;
-              *WiFi*|*wifi*|*wireless*|*ath11k*|*regdb*|*160*) add wifi "WiFi 相关修复 / 更新" ;;
-              *homeproxy*|*proxy*|*sing-box*) add proxy "代理相关更新" ;;
-              *README*|*doc*|*文档*) add doc "文档更新" ;;
-              *workflow*|*Workflow*|*Action*|*anchor*|*Anchor*) add build "构建流程调整（固件功能没有变化）" ;;
+              *sysupgrade*) add sysupgrade "Added a sysupgrade image: a running system can upgrade directly, no U-Boot reflash needed" ;;
+              *pin*|*Pin*) add upstream "Underlying system and network-acceleration drivers updated to the latest" ;;
+              *LuCI*|*luci*|*中文*|*language*) add luci "Web admin / language updates" ;;
+              *WiFi*|*wifi*|*wireless*|*ath11k*|*regdb*|*160*) add wifi "WiFi fixes / updates" ;;
+              *homeproxy*|*proxy*|*sing-box*) add proxy "Proxy updates" ;;
+              *README*|*doc*|*文档*) add doc "Documentation updates" ;;
+              *workflow*|*Workflow*|*Action*|*anchor*|*Anchor*) add build "Build process changes (no firmware feature change)" ;;
               *) ;;
             esac
           done <<< "$RAW"
           if [ -z "$SUMMARY" ]; then
-            SUMMARY=$'\n'"- 常规更新：底层更新到最新，功能没有变化"
+            SUMMARY=$'\n'"- Routine update: underlying components updated to the latest, no feature changes"
           fi
-          CHANGELOG="本次更新：$SUMMARY"
+          CHANGELOG="What's new:$SUMMARY"
           {
             echo "RELEASE_CHANGELOG<<EOF"
             echo "$CHANGELOG"
@@ -287,12 +287,12 @@ jobs:
             ## Update (changes in this build)
             ${{ env.RELEASE_CHANGELOG }}
 
-            Flash: see the README's 刷机与首次开机 section. First install uses factory.bin; upgrade from a running OpenWrt uses sysupgrade.bin.
+            Flash: see the install section in the README. First install uses factory.bin; upgrade from a running OpenWrt uses sysupgrade.bin.
 
             Default credentials (public defaults, change after flashing if you want):
-            - WiFi: unconfigured
+            - WiFi: SSID OpenWrt (2.4G) / OpenWrt_5G (5G), password 12345678 (WPA2)
             - Root: password
-            - LAN: 192.168.1.1, hostname LibWrt
+            - LAN: 192.168.1.1, hostname OpenWrt
             - Proxy core installed, unconfigured — manage it in LuCI (homeproxy).
 
       # Draft digest verification (yingjiedev-style, two-phase): download

@@ -109,11 +109,11 @@ jobs:
           case "$DEVICE" in
             jdcloud_re-ss-01)
               echo "MODEL=re-ss-01" >> "$GITHUB_ENV"
-              echo "SUPPORTED_MODELS=JDCloud RE-SS-01 (Arthur)" >> "$GITHUB_ENV"
+              echo "SUPPORTED_MODELS=JDCloud RE-SS-01" >> "$GITHUB_ENV"
               ;;
             jdcloud_re-cs-02)
               echo "MODEL=re-cs-02" >> "$GITHUB_ENV"
-              echo "SUPPORTED_MODELS=JDCloud RE-CS-02 (Athena) (未测试)" >> "$GITHUB_ENV"
+              echo "SUPPORTED_MODELS=JDCloud RE-CS-02 (untested)" >> "$GITHUB_ENV"
               ;;
             *)
               echo "::error::Unknown device: $DEVICE" >&2
@@ -396,6 +396,7 @@ jobs:
             mkdir -p files
             cp -r ../files/. files/
             chmod +x files/etc/uci-defaults/* 2>/dev/null || true
+            chmod +x files/etc/init.d/* 2>/dev/null || true
             # /etc/shadow must not be world-readable in the image.
             chmod 0600 files/etc/shadow 2>/dev/null || true
           fi
