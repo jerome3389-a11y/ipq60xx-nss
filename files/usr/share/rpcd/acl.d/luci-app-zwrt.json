@@ -1,0 +1,25 @@
+{
+	"luci-app-zwrt": {
+		"description": "ZWRT page",
+		"read": {
+			"ubus": {
+				"system": [
+					"board"
+				]
+			},
+			"uci": [
+				"zwrt"
+			]
+		},
+		"write": {
+			"uci": [
+				"zwrt"
+			],
+			"ubus": {
+				"file": [
+					"exec"
+				]
+			}
+		}
+	}
+}
