@@ -8,7 +8,7 @@ Overview, features, download: [zwrt.us.ci](https://zwrt.us.ci) · [Releases](htt
 
 > Status: latest stable #11 (6.12-12.5-11-1, released 2026-12-08). Build-verified only, not yet verified on hardware.
 >
-> Upstream: [laipeng668/openwrt-ci-roc](https://github.com/laipeng668/openwrt-ci-roc) (LibWrt)
+> Upstream: [laipeng668/immortalwrt](https://github.com/laipeng668/immortalwrt)
 
 ## Supported boards
 

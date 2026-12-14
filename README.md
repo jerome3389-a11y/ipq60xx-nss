@@ -8,7 +8,7 @@ JDCloud（RE-SS-01 / RE-CS-02）的 OpenWrt 固件，Qualcomm NSS 硬件加速�
 
 > 状态：最新正式版 #11（6.12-12.5-11-1，2026-12-08 发布）。只构建验证，未真机验证。
 >
-> 上游：[laipeng668/openwrt-ci-roc](https://github.com/laipeng668/openwrt-ci-roc)（LibWrt）
+> 上游：[laipeng668/immortalwrt](https://github.com/laipeng668/immortalwrt)
 
 ## 支持的板本
 

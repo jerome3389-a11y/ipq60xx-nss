@@ -5,7 +5,7 @@
 子的固件发出去。
 
 > 前提：本仓库只放脚本和配置，设备 profile/DTS 在底包
-> （LiBwrt/LibWrt，分支 `25.12-nss`）里。加设备 = 先在底包
+> （laipeng668/immortalwrt，分支 `openwrt-25.12`）里。加设备 = 先在底包
 > 侧把 profile 做出来（或确认底包里已经有），再回本仓库加配
 > 置和矩阵。
 >
@@ -38,7 +38,7 @@ IPQ6018，但 SoC 档位、射频、内存、闪存可能不同。动手之前�
 
 ## 第 1 步：确认底包侧有 profile
 
-在底包（LiBwrt/LibWrt，分支 `25.12-nss`）里确认目标设备
+在底包（laipeng668/immortalwrt，分支 `openwrt-25.12`）里确认目标设备
 的 profile 和 DTS 已经存在：
 
 1. DTS 里有该设备的节点，且包含 NSS 相关节点（`qca-nss-drv`

@@ -57,7 +57,7 @@ on:
       base_ref:
         description: "laipeng668/immortalwrt openwrt-25.12 (kernel 6.18) commit to build from"
         required: false
-        default: "4923bfe4d1a6f62966b476d1441fe1c781f6e26e"
+        default: "71395dd88b5c4057d3a00e7a30a4d9236ab497ca"
         type: string
 
 permissions:
@@ -511,7 +511,7 @@ jobs:
             echo "## Build ${{ env.DEVICE }} (NSS FW ${{ inputs.firmware }})"
             echo ""
             echo "- Base: laipeng668/immortalwrt openwrt-25.12 (kernel 6.18) @ ${BASE_COMMIT}"
-            echo "- Kernel: 6.12"
+            echo "- Kernel: 6.18"
             echo "- Device: ${{ env.SUPPORTED_MODELS }}"
             echo "- Images: factory.bin + sysupgrade.bin"
             echo ""
