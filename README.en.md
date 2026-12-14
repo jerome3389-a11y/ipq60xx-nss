@@ -36,7 +36,7 @@ Public defaults — change them right after flashing.
 
 ## Building
 
-Base LiBwrt/LibWrt `25.12-nss` (pinned), kernel 6.12, NSS firmware 12.5. Manual dispatch, or automatic beta builds when upstream moves (checked Mondays); `main` publishes stable, `test` publishes beta.
+Base laipeng668/immortalwrt `openwrt-25.12` (pinned), kernel 6.18, NSS firmware 12.5. Manual dispatch, or automatic beta builds when upstream moves (checked Mondays); `main` publishes stable, `test` publishes beta.
 
 | Input | Options | Default |
 |---|---|---|
