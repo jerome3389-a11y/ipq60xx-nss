@@ -345,8 +345,10 @@ jobs:
           done
           # --- Firmware version check: exactly one version, the requested one ---
           grep -q "^CONFIG_NSS_FIRMWARE_VERSION_${{ inputs.firmware }}=y$" .config || { echo "::error::NSS firmware version ${{ inputs.firmware }} not selected"; missing=1; }
-          # --- Device-packages check (warns, never fails the build) ---
-          python3 ../scripts/check-device-packages.py .config tmp/info/.targetinfo-qualcommax "${{ env.DEVICE }}" || true
+          # --- Device-packages check (FAIL MODE): fail for every
+          # device package of the enabled profile not selected in
+          # .config (allowlist in the script for by-design cases) ---
+          python3 ../scripts/check-device-packages.py .config tmp/info/.targetinfo-qualcommax "${{ env.DEVICE }}" || missing=1
           if [ "$missing" -ne 0 ]; then
             echo "::error::Defconfig guard failed — see the CONFIG DROPPED / TARGET DEFAULT MISSING / NSS DEFAULT MISSING lines above" >&2
             exit 1
