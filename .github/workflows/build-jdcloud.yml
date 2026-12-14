@@ -39,9 +39,9 @@ on:
           - "12.5"
           - "12.2"
       base_ref:
-        description: "LiBwrt/LibWrt 25.12-nss commit to build from (default = pinned commit; only override for testing)"
+        description: "laipeng668/immortalwrt openwrt-25.12 commit to build from (default = pinned commit; only override for testing)"
         required: false
-        default: "4923bfe4d1a6f62966b476d1441fe1c781f6e26e"
+        default: "71395dd88b5c4057d3a00e7a30a4d9236ab497ca"
         type: string
 
 permissions:
@@ -282,7 +282,7 @@ jobs:
 
             Flash the file for your device. Do not flash the other device's image — RE-SS-01 and RE-CS-02 are different hardware.
 
-            - Base tree: LiBwrt/LibWrt, branch 25.12-nss, commit ${{ env.BASE_REF }}
+            - Base tree: laipeng668/immortalwrt, branch openwrt-25.12, commit ${{ env.BASE_REF }}
 
             ## Update (changes in this build)
             ${{ env.RELEASE_CHANGELOG }}

@@ -46,9 +46,9 @@ TEST_BRANCH = "test"
 BUILD_WORKFLOW = "build-jdcloud.yml"
 
 BASE = {
-    "repo": "LiBwrt/LibWrt",
-    "branch": "25.12-nss",
-    "label": "base tree (LiBwrt/LibWrt)",
+    "repo": "laipeng668/immortalwrt",
+    "branch": "openwrt-25.12",
+    "label": "base tree (laipeng668/immortalwrt)",
 }
 NSS = {
     "repo": "laipeng668/nss-packages",
