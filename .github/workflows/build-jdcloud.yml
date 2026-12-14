@@ -452,8 +452,16 @@ jobs:
             re-cs-02) HW="RE-CS-02" ;;
             *) HW="${{ env.SHORT }}" ;;
           esac
-          KERNEL="$(grep -E '^KERNEL_PATCHVER:=' openwrt/target/linux/qualcommax/Makefile | head -1 | cut -d= -f2 | tr -d ' ' || true)"
-          [ -n "$KERNEL" ] || { echo "ERROR: cannot read KERNEL_PATCHVER" >&2; exit 1; }
+          # CONFIG_TESTING_KERNEL=y builds KERNEL_TESTING_PATCHVER,
+          # not the Makefile's default KERNEL_PATCHVER (6.18 vs 6.12
+          # on the immortalwrt base); the version name must carry
+          # the kernel actually built.
+          KERNEL=""
+          if grep -q '^CONFIG_TESTING_KERNEL=y' openwrt/.config; then
+            KERNEL="$(grep -E '^KERNEL_TESTING_PATCHVER:=' openwrt/target/linux/qualcommax/Makefile | head -1 | cut -d= -f2 | tr -d ' ' || true)"
+          fi
+          [ -n "$KERNEL" ] || KERNEL="$(grep -E '^KERNEL_PATCHVER:=' openwrt/target/linux/qualcommax/Makefile | head -1 | cut -d= -f2 | tr -d ' ' || true)"
+          [ -n "$KERNEL" ] || { echo "ERROR: cannot read kernel version" >&2; exit 1; }
           VERSION="${KERNEL}-$FIRMWARE-${{ github.run_number }}-${{ github.run_attempt }}"
           if [ "$BRANCH" != "refs/heads/main" ]; then VERSION="${VERSION}-beta"; fi
           FACTORY_BIN="$(ls artifacts/*factory.bin 2>/dev/null | head -1 || true)"
