@@ -54,15 +54,10 @@ env:
 
 jobs:
   build:
-    if: inputs.device == 'all' || inputs.device == matrix.short
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - device: jdcloud_re-ss-01
-            short: re-ss-01
-          - device: jdcloud_re-cs-02
-            short: re-cs-02
+        include: ${{ fromJSON(inputs.device == 're-ss-01' && '[{"device":"jdcloud_re-ss-01","short":"re-ss-01"}]' || inputs.device == 're-cs-02' && '[{"device":"jdcloud_re-cs-02","short":"re-cs-02"}]' || '[{"device":"jdcloud_re-ss-01","short":"re-ss-01"},{"device":"jdcloud_re-cs-02","short":"re-cs-02"}]') }}
     name: Build ${{ matrix.device }} (NSS FW ${{ inputs.firmware }})
     runs-on: ubuntu-latest
     timeout-minutes: 300
