@@ -75,6 +75,8 @@ function zwrtUpdateTab() {
 		E('option', { 'value': 'beta' }, [ _('Beta') ])
 	]);
 	var status = E('div', [ _('Press Check for updates.') ]);
+	var current = null;
+	fs.read('/etc/zwrt-version').then(function(v) { current = v.trim(); }).catch(function() {});
 	var asset = null;
 	var BOARD_LABEL = { 'cr8806': 'm79a', 'cr8808': 'm81', 'cr8809': 'm81' };
 
@@ -95,7 +97,12 @@ function zwrtUpdateTab() {
 					return a.name.indexOf('sysupgrade') >= 0 && a.name.toLowerCase().indexOf(label) >= 0;
 				})[0] || null;
 				status.innerHTML = '';
-				status.appendChild(E('p', [ E('a', { 'href': rel.html_url, 'target': '_blank', 'rel': 'noopener' }, [ rel.tag_name ]) ]));
+				var curTag = current ? current.replace(/-(RE-SS-01|RE-CS-02|M79A|M81|AX3600)-/, '-') : null;
+				var same = curTag && curTag == rel.tag_name;
+				status.appendChild(E('p', [ _('Current version'), ': ', current || _('unknown') ]));
+				status.appendChild(E('p', [ _('Latest version'), ': ', E('a', { 'href': rel.html_url, 'target': '_blank', 'rel': 'noopener' }, [ rel.tag_name ]) ]));
+				status.appendChild(E('p', [ same ? _('Already up to date.') : _('A new version is available.') ]));
+				if (same) asset = null;
 				if (rel.body) status.appendChild(E('pre', { 'style': 'white-space:pre-wrap' }, [ rel.body ]));
 				status.appendChild(E('p', [ asset ? asset.name : _('No matching image for this device.') ]));
 			});
