@@ -65,6 +65,11 @@ return view.extend({
 			updateBox.appendChild(E('p', {}, _('Update check failed.')));
 		});
 
+		m.render().then(function(formEl){
+			var host = document.getElementById('zwrt-usb-form');
+			if (host) host.appendChild(formEl);
+		});
+
 		return E('div', { 'class': 'cbi-map' }, [
 			E('h2', {}, _('ZWRT')),
 			E('div', { 'class': 'cbi-map-descr' },
@@ -73,7 +78,7 @@ return view.extend({
 				E('table', { 'class': 'table' }, rows)
 			]),
 			updateBox,
-			m.render()
+			E('div', { 'id': 'zwrt-usb-form' })
 		]);
 	},
 
