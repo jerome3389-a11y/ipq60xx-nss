@@ -1,4 +1,4 @@
-# ZWRT IPQ6018 NSS
+# ZWRT IPQ60xx NSS
 
 JDCloud（RE-SS-01 / RE-CS-02）的 OpenWrt 固件，Qualcomm NSS 硬件加速。
 

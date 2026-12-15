@@ -1,4 +1,4 @@
-# ZWRT IPQ6018 NSS
+# ZWRT IPQ60xx NSS
 
 OpenWrt firmware for JDCloud (RE-SS-01 / RE-CS-02) with Qualcomm NSS hardware acceleration.
 
