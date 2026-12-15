@@ -1,7 +1,7 @@
 // ZWRT overlay of luci-mod-status 10_system.js (upstream openwrt/luci,
 // modules/luci-mod-status/.../status/include/10_system.js, verified
 // identical to upstream master 2026-12-15). Only change: the Firmware
-// Version text is a link to this project: https://github.com/jerome3389-a11y/jdcloud-ipq6018-nss.
+// Version text is a link to this project: https://github.com/jerome3389-a11y/ipq60xx-nss.
 // Re-sync this file when the luci feed changes the upstream original.
 
 'use strict';
@@ -73,7 +73,7 @@ return baseclass.extend({
 			_('Model'),            boardinfo.model,
 			_('Architecture'),     boardinfo.system,
 			_('Target Platform'),  (L.isObject(boardinfo.release) ? boardinfo.release.target : ''),
-			_('Firmware Version'), E('a', { 'href': 'https://github.com/jerome3389-a11y/jdcloud-ipq6018-nss', 'target': '_blank', 'rel': 'noopener' }, [ (L.isObject(boardinfo.release) ? boardinfo.release.description + ' / ' : '') + (luciversion || '') ]),
+			_('Firmware Version'), E('a', { 'href': 'https://github.com/jerome3389-a11y/ipq60xx-nss', 'target': '_blank', 'rel': 'noopener' }, [ (L.isObject(boardinfo.release) ? boardinfo.release.description + ' / ' : '') + (luciversion || '') ]),
 			_('Kernel Version'),   boardinfo.kernel,
 			_('Local Time'),       datestr,
 			_('Uptime'),           systeminfo.uptime ? '%t'.format(systeminfo.uptime) : null,
@@ -102,7 +102,7 @@ return baseclass.extend({
 		]));
 		// Status page re-renders on a poll; fetch once per page load.
 		if (!window.__zwrtUpdateCheck)
-			window.__zwrtUpdateCheck = fetch('https://api.github.com/repos/jerome3389-a11y/jdcloud-ipq6018-nss/releases/latest')
+			window.__zwrtUpdateCheck = fetch('https://api.github.com/repos/jerome3389-a11y/ipq60xx-nss/releases/latest')
 				.then(function(r) { if (!r.ok) throw new Error(r.status); return r.json(); });
 		window.__zwrtUpdateCheck
 		.then(function(rel) {

@@ -1,4 +1,4 @@
-# jdcloud-ipq6018-nss — build workflow (single file)
+# ipq60xx-nss — build workflow (single file)
 #
 # One workflow builds every device (matrix) and publishes ONE
 # release per build with all models' firmware in it.

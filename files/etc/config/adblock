@@ -1,4 +1,4 @@
-# Adblock preset (jdcloud-ipq6018-nss).
+# Adblock preset (ipq60xx-nss).
 # Feeds enabled here; the lists themselves download on first boot with
 # internet (they go stale, so they are NOT baked into the image).
 # Feed names come from the adblock package's adblock.feeds:

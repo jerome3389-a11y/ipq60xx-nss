@@ -1,5 +1,5 @@
 #!/bin/bash
-# DIY script for jdcloud-ipq6018-nss (run by the workflow's
+# DIY script for ipq60xx-nss (run by the workflow's
 # "Load custom configuration" step, inside the cloned base tree).
 #
 # What it does, and only this:
