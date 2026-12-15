@@ -229,39 +229,10 @@ fi
 printf 'sing-box latest: %s (sha256 %s)\n' "$SINGBOX_VERSION" "$SINGBOX_HASH"
 printf 'SINGBOX_VERSION=%s\n' "$SINGBOX_VERSION" >> "$GITHUB_ENV"
 
-# --- 5. Project sysctl tunings (fail loudly if the target is absent) ---
-# This project's own set_sysctl (awk rewrite that drops any
-# existing line for the key, then appends key=value). The target
-# package/base-files/files/etc/sysctl.conf EXISTS in the pinned tree
-# (verified 2026-11-05), so this must succeed — a missing file fails
-# the build instead of silently skipping the tuning.
-set_sysctl() {
-    local key="$1"
-    local value="$2"
-    local file="package/base-files/files/etc/sysctl.conf"
-    local temporary_file="${file}.tmp"
-
-    if [ ! -f "$file" ]; then
-        printf 'Required file not found: %s\n' "$file" >&2
-        return 1
-    fi
-
-    awk -v key="$key" '{
-        line = $0
-        sub(/^[[:space:]]*/, "", line)
-        split(line, parts, "=")
-        name = parts[1]
-        gsub(/[[:space:]]/, "", name)
-        if (name != key) print
-    }' "$file" > "$temporary_file"
-    printf '%s=%s\n' "$key" "$value" >> "$temporary_file"
-    mv "$temporary_file" "$file"
-}
-
-set_sysctl vm.min_free_kbytes 16384
-set_sysctl vm.swappiness 10
-set_sysctl net.core.netdev_max_backlog 10000
-set_sysctl kernel.printk '0 0 0 0'
+# --- 5. Sysctl tunings live in files/etc/sysctl.conf (overlay) ---
+# The overlay replaces the base-files sysctl.conf in the image, so
+# writing sysctl here would be silently overwritten. Do not add
+# set_sysctl back; edit the overlay file instead.
 
 # --- 6. Project rc.local additions (fail loudly if the target is absent) ---
 # This project's own ensure_rc_command: each command is inserted
