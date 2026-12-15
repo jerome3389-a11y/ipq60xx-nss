@@ -1,6 +1,6 @@
 # ZWRT IPQ60xx NSS
 
-JDCloud（RE-SS-01 / RE-CS-02）的 OpenWrt 固件，Qualcomm NSS 硬件加速。
+JDCloud AX1800 亚瑟（RE-SS-01）/ AX6600 雅典娜（RE-CS-02）的 OpenWrt 固件，Qualcomm NSS 硬件加速。
 
 简体中文 · [English](README.en.md)
 
