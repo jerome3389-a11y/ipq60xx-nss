@@ -37,4 +37,24 @@ uci commit luci
 uci set system.@system[0].hostname='ZWRT'
 uci commit system
 
+# --- Firmware Version (LuCI status page) ---
+# Rewrite DISTRIB_DESCRIPTION cleanly: ZWRT + snapshot revision. The
+# status page renders this text as a link to https://zwrt.us.ci (the
+# 10_system.js overlay under files/www/luci-static), so no raw URL
+# here. The revision (DISTRIB_REVISION, e.g. r28478-abc123) pins the
+# exact snapshot, so others can find the matching package feeds
+# (kmods especially are tied to the exact revision). The stock
+# description also carries noise ("head branch" from the detached
+# HEAD checkout, or the base tree's brand). DISTRIB_REVISION itself
+# is a separate field and is untouched. /etc/openwrt_release is in
+# squashfs; sed -i creates an overlay copy.
+if grep -q '^DISTRIB_DESCRIPTION=' /etc/openwrt_release 2>/dev/null; then
+	REV=$(grep '^DISTRIB_REVISION=' /etc/openwrt_release 2>/dev/null | cut -d"'" -f2)
+	if [ -n "$REV" ]; then
+		sed -i "s|^DISTRIB_DESCRIPTION='.*'|DISTRIB_DESCRIPTION='ZWRT SNAPSHOT $REV'|" /etc/openwrt_release
+	else
+		sed -i "s|^DISTRIB_DESCRIPTION='.*'|DISTRIB_DESCRIPTION='ZWRT SNAPSHOT'|" /etc/openwrt_release
+	fi
+fi
+
 exit 0
