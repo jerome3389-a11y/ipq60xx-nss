@@ -101,7 +101,7 @@ function zwrtUpdateTab() {
 				var same = curTag && curTag == rel.tag_name;
 				status.appendChild(E('p', [ _('Current version'), ': ', current || _('unknown') ]));
 				status.appendChild(E('p', [ _('Latest version'), ': ', E('a', { 'href': rel.html_url, 'target': '_blank', 'rel': 'noopener' }, [ rel.tag_name ]) ]));
-				status.appendChild(E('p', [ same ? _('Already up to date.') : _('A new version is available.') ]));
+				status.appendChild(E('p', [ same ? '当前已经是最新版' : _('A new version is available.') ]));
 				if (same) asset = null;
 				if (rel.body) status.appendChild(E('pre', { 'style': 'white-space:pre-wrap' }, [ rel.body ]));
 				status.appendChild(E('p', [ asset ? asset.name : _('No matching image for this device.') ]));
