@@ -17,6 +17,9 @@
 # an untouched config and no connections becomes "optional".
 
 CANDIDATES="aria2 ksmbd minidlna ttyd miniupnpd p910nd adblock sqm homeproxy"
+# Critical services are excluded twice: they are not in CANDIDATES,
+# and this denylist refuses them even if named explicitly.
+CRITICAL="network netifd dnsmasq odhcpd firewall firewall4 wpad hostapd dropbear uhttpd rpcd cron sysntpd system procd ubus logd urngd urandom_seed wifi-preset wifi-keep-multicast qca-nss-drv nss irqbalance zram-swap"
 
 cfg() { uci -q get "$1" 2>/dev/null; }
 
@@ -144,6 +147,7 @@ case "$1" in
 	disable|enable)
 		action="$1"; shift
 		for name in "$@"; do
+			case " $CRITICAL " in *" $name "*) echo "$name|refused|critical service, never touched"; continue ;; esac
 			case " $CANDIDATES " in *" $name "*) ;; *) echo "$name|refused|not a trimmable service"; continue ;; esac
 			[ -x "/etc/init.d/$name" ] || { echo "$name|missing|no init script"; continue; }
 			if [ "$action" = "disable" ]; then
