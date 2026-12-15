@@ -104,8 +104,8 @@ return baseclass.extend({
 	render: function(data) {
 		var cores = parseLoad(data[0]);
 
-		// No NSS driver loaded (or no access): leave the overview alone.
-		if (!cores.length)
+		// No NSS load data: still show temperatures/ECM if present.
+		if (!cores.length && data[1] == null && !data[3].length)
 			return null;
 
 		var rows = [];
