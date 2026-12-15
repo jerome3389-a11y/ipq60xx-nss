@@ -19,7 +19,7 @@
 CANDIDATES="aria2 ksmbd minidlna ttyd miniupnpd p910nd adblock sqm homeproxy"
 # Critical services are excluded twice: they are not in CANDIDATES,
 # and this denylist refuses them even if named explicitly.
-CRITICAL="network netifd dnsmasq odhcpd firewall firewall4 wpad hostapd dropbear uhttpd rpcd cron sysntpd system procd ubus logd urngd urandom_seed wifi-preset wifi-keep-multicast qca-nss-drv nss irqbalance zram-swap"
+CRITICAL="network netifd dnsmasq odhcpd firewall firewall4 wpad hostapd dropbear uhttpd rpcd cron sysntpd system procd ubus logd urngd urandom_seed wifi-preset wifi-keep-multicast qca-nss-drv nss irqbalance zram-swap usb-mode boot done fstab gpio_switch led sysctl umount mountd sysfixtime urandom_seed packet_steering switch_leds dsl_control leds"
 
 cfg() { uci -q get "$1" 2>/dev/null; }
 
@@ -143,12 +143,50 @@ case "$1" in
 			fi
 			echo "$name|$boot|$running|$v|$reason"
 		done
+		# Anything else with an init script: user-installed or
+		# firmware-default services outside the known lists.
+		# Critical ones are skipped; the rest are reported with
+		# the same signals and never pre-selected.
+		for init in /etc/init.d/*; do
+			name=$(basename "$init")
+			case " $CANDIDATES " in *" $name "*) continue ;; esac
+			case " $CRITICAL " in *" $name "*) continue ;; esac
+			[ -x "$init" ] || continue
+			boot=disabled; $init enabled 2>/dev/null && boot=enabled
+			conf=$(config_of $name)
+			age=$(config_age $conf)
+			if config_untouched $conf && [ "$boot" = "enabled" ]; then
+				v=optional; reason="not a known service; config never modified since flashing"
+			elif [ "$boot" = "disabled" ]; then
+				v=unused; reason="not a known service; already disabled"
+			else
+				v=optional; reason="not a known service; check before disabling"
+			fi
+			if [ "$age" -ge 0 ]; then
+				reason="$reason; config modified $((age / 86400))d ago"
+			else
+				reason="$reason; no config file"
+			fi
+			echo "$name|$boot|unknown|$v|$reason"
+		done
+		# Installed LuCI themes other than the selected one.
+		active=$(cfg luci.main.mediaurlbase)
+		for dir in /www/luci-static/*/; do
+			theme=$(basename "$dir")
+			case "$theme" in resources|bootstrap) continue ;; esac
+			[ -d "/usr/lib/lua/luci/view/themes/$theme" ] || [ -f "$dir/cascade.css" ] || continue
+			if [ "$active" = "/luci-static/$theme" ]; then
+				echo "theme:$theme|selected|yes|used|active LuCI theme"
+			else
+				echo "theme:$theme|not-selected|no|unused|installed theme, not selected (report only)"
+			fi
+		done
 		;;
 	disable|enable)
 		action="$1"; shift
 		for name in "$@"; do
 			case " $CRITICAL " in *" $name "*) echo "$name|refused|critical service, never touched"; continue ;; esac
-			case " $CANDIDATES " in *" $name "*) ;; *) echo "$name|refused|not a trimmable service"; continue ;; esac
+			case "$name" in theme:*) echo "$name|refused|theme removal is manual (opkg remove)"; continue ;; esac
 			[ -x "/etc/init.d/$name" ] || { echo "$name|missing|no init script"; continue; }
 			if [ "$action" = "disable" ]; then
 				/etc/init.d/$name stop >/dev/null 2>&1
