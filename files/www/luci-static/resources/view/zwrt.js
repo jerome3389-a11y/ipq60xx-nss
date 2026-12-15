@@ -45,6 +45,12 @@ return view.extend({
 			});
 		};
 
+
+		m.render().then(function(formEl){
+			var host = document.getElementById('zwrt-usb-form');
+			if (host) host.appendChild(formEl);
+		});
+
 		return E('div', { 'class': 'cbi-map' }, [
 			E('h2', {}, _('ZWRT')),
 			E('div', { 'class': 'cbi-map-descr' },
@@ -52,7 +58,7 @@ return view.extend({
 			E('div', { 'class': 'cbi-section' }, [
 				E('table', { 'class': 'table' }, rows)
 			]),
-			m.render()
+			E('div', { 'id': 'zwrt-usb-form' })
 		]);
 	},
 

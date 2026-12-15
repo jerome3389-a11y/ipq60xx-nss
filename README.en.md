@@ -6,7 +6,7 @@ OpenWrt firmware for JDCloud (RE-SS-01 / RE-CS-02) with Qualcomm NSS hardware ac
 
 Overview, features, download: [zwrt.us.ci](https://zwrt.us.ci) · [Releases](https://github.com/jerome3389-a11y/jdcloud-ipq6018-nss/releases)
 
-> Status: latest stable #11 (6.12-12.5-11-1, released 2026-12-08). Build-verified only, not yet verified on hardware.
+> Status: RE-SS-01 flash-tested on hardware (6.18 beta, 2026-12-15); RE-CS-02 not yet verified.
 >
 > Upstream: [laipeng668/immortalwrt](https://github.com/laipeng668/immortalwrt)
 

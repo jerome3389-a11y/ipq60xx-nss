@@ -1,10 +1,11 @@
-# Adblock preset (ipq50xx-openwrt-nss, 2026-11-03).
+# Adblock preset (jdcloud-ipq6018-nss).
 # Feeds enabled here; the lists themselves download on first boot with
 # internet (they go stale, so they are NOT baked into the image).
 # Feed names come from the adblock package's adblock.feeds:
 # anti_ad = CN list, adguard/yoyo/disconnect = common general lists.
 # Large feeds (XL/XXL/VAR) are deliberately left out: list size drives
-# dnsmasq RAM on this 256 MB board. Add more later with UCI, e.g.
+# dnsmasq RAM. Four lists fit this board (512 MB+); the 256 MB CR880X
+# runs anti_ad only. Add more later with UCI, e.g.
 #   uci add_list adblock.global.adb_feed='stevenblack'
 #   uci commit adblock && /etc/init.d/adblock restart
 config adblock 'global'
