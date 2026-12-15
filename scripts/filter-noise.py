@@ -11,7 +11,7 @@ Everything else passes through unchanged. Exit code is the
 producer's (pipefail), this filter always exits 0.
 """
 import re, sys
-DROP = re.compile(r"^WARNING: Makefile .* (build )?dependency on .* does not exist$")
+DROP = re.compile(r"^WARNING: (Makefile .* (build )?dependency on .* does not exist|No feed for package .* found)$")
 count = 0
 skip_block = False
 for line in sys.stdin:
