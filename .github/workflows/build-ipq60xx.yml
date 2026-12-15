@@ -428,6 +428,14 @@ jobs:
           if [ -d ../files ]; then
             mkdir -p files
             cp -r ../files/. files/
+            # Bake the build version into the image so LuCI shows
+            # exactly which build is running (same formula as the
+            # release file name).
+            KVER=$(grep -oE 'KERNEL_(TESTING_)?PATCHVER:=[0-9.]+' target/linux/qualcommax/Makefile | tail -1 | cut -d= -f2)
+            BVER="${KVER}-${{ inputs.firmware }}-${{ github.run_number }}-${{ github.run_attempt }}"
+            if [ "${{ github.ref }}" != "refs/heads/main" ]; then BVER="${BVER}-beta"; fi
+            echo "$BVER" > files/etc/zwrt-version
+            echo "=== BAKED VERSION: $BVER ==="
             chmod +x files/etc/uci-defaults/* 2>/dev/null || true
             chmod +x files/etc/init.d/* 2>/dev/null || true
             # /etc/shadow must not be world-readable in the image.

@@ -76,7 +76,7 @@ uci commit system
 if grep -q '^DISTRIB_DESCRIPTION=' /etc/openwrt_release 2>/dev/null; then
 	REV=$(grep '^DISTRIB_REVISION=' /etc/openwrt_release 2>/dev/null | cut -d"'" -f2)
 	if [ -n "$REV" ]; then
-		sed -i "s|^DISTRIB_DESCRIPTION='.*'|DISTRIB_DESCRIPTION='ZWRT SNAPSHOT $REV'|" /etc/openwrt_release
+		BVER=$(cat /etc/zwrt-version 2>/dev/null); sed -i "s|^DISTRIB_DESCRIPTION='.*'|DISTRIB_DESCRIPTION='ZWRT ${BVER:-SNAPSHOT $REV}'|" /etc/openwrt_release
 	else
 		sed -i "s|^DISTRIB_DESCRIPTION='.*'|DISTRIB_DESCRIPTION='ZWRT SNAPSHOT'|" /etc/openwrt_release
 	fi
