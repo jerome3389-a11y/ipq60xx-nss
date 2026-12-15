@@ -7,8 +7,11 @@
   check.py artifact [openwrt]                    manifest/rootfs/preset gate
   check.py verify <images...>                    built image structure
   check.py filter-noise                          stdin noise filter (pipe)
+  check.py upstream-watch                        weekly upstream move -> beta
 """
-import glob, os, re, struct, subprocess, sys, tarfile
+import base64, glob, json, os, re, struct, subprocess, sys, tarfile
+import urllib.error, urllib.parse, urllib.request
+from datetime import date
 
 
 def cmd_repo(argv):
@@ -336,6 +339,199 @@ def cmd_filter_noise(argv):
     return 0
 
 
+# --- upstream watch (was .github/scripts/upstream-watch.py) ---
+
+WATCH_API = "https://_watch_api.github.com"
+WATCH_STATE_PATH = ".github/upstream-state.json"
+WATCH_TEST_BRANCH = "test"
+WATCH_BUILD_WORKFLOW = "build-ipq60xx.yml"
+
+WATCH_BASE = {
+    "repo": "laipeng668/immortalwrt",
+    "branch": "openwrt-25.12",
+    "label": "base tree (laipeng668/immortalwrt)",
+}
+WATCH_NSS = {
+    "repo": "laipeng668/nss-packages",
+    "branch": "WATCH_NSS-12.5-K6.x",
+    "label": "WATCH_NSS feed (laipeng668/nss-packages)",
+    # feeds.conf line: src-git nss_packages https://github.com/laipeng668/nss-packages.git^<sha>
+    "feeds_re": re.compile(
+        r"(src-git\s+nss_packages\s+https://github\.com/laipeng668/nss-packages\.git\^)[0-9a-f]{40}"),
+}
+
+
+def _watch_api(method, url, token, payload=None):
+    data = json.dumps(payload).encode() if payload is not None else None
+    req = urllib.request.Request(url, data=data, method=method)
+    req.add_header("Accept", "application/vnd.github+json")
+    req.add_header("Content-Type", "application/json")
+    if token:
+        req.add_header("Authorization", "Bearer " + token)
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        raw = resp.read()
+        return json.loads(raw) if raw else {}
+
+
+def _watch_latest_commit(repo, branch, token):
+    url = (f"{WATCH_API}/repos/{repo}/commits"
+           f"?sha={branch}&per_page=1")
+    commits = _watch_api("GET", url, token)
+    return commits[0]["sha"] if commits else None
+
+
+def _watch_commits_between(repo, base_sha, head_sha, token, limit=20):
+    url = (f"{WATCH_API}/repos/{repo}/compare/{base_sha}...{head_sha}")
+    try:
+        cmp_ = _watch_api("GET", url, token)
+    except urllib.error.HTTPError:
+        return []
+    out = []
+    for c in (cmp_.get("commits") or [])[:limit]:
+        out.append({
+            "sha": c["sha"][:12],
+            "date": c["commit"]["committer"]["date"][:10],
+            "msg": c["commit"]["message"].splitlines()[0],
+            "url": c["html_url"],
+        })
+    return out
+
+
+def _watch_get_ref(repo_full, branch, token):
+    return _watch_api("GET", f"{WATCH_API}/repos/{repo_full}/git/refs/heads/{branch}", token)
+
+
+def _watch_update_ref(repo_full, branch, sha, token, force=True):
+    return _watch_api("PATCH", f"{WATCH_API}/repos/{repo_full}/git/refs/heads/{branch}",
+               token, {"sha": sha, "force": force})
+
+
+def _watch_get_file(repo_full, path, ref, token):
+    url = (f"{WATCH_API}/repos/{repo_full}/contents/{urllib.parse.quote(path)}"
+           f"?ref={urllib.parse.quote(ref)}")
+    return _watch_api("GET", url, token)
+
+
+def _watch_put_file(repo_full, path, branch, content, sha, message, token):
+    url = f"{WATCH_API}/repos/{repo_full}/contents/{urllib.parse.quote(path)}"
+    return _watch_api("PUT", url, token, {
+        "message": message, "content": base64.b64encode(
+            content.encode()).decode(),
+        "sha": sha, "branch": branch,
+    })
+
+
+def _watch_main():
+    token = os.environ.get("GITHUB_TOKEN", "")
+    repo_full = os.environ.get("GITHUB_REPOSITORY", "")
+    if not repo_full or not token:
+        print("GITHUB_TOKEN / GITHUB_REPOSITORY not set", file=sys.stderr)
+        return 1
+
+    try:
+        with open(WATCH_STATE_PATH, encoding="utf-8") as f:
+            state = json.load(f)
+    except FileNotFoundError:
+        print("No state file; nothing to compare.", file=sys.stderr)
+        return 1
+    old_base = state.get("base_sha")
+    old_nss = state.get("nss_sha")
+    if not old_base or not old_nss:
+        print("State file incomplete.", file=sys.stderr)
+        return 1
+
+    new_base = _watch_latest_commit(WATCH_BASE["repo"], WATCH_BASE["branch"], token)
+    new_nss = _watch_latest_commit(WATCH_NSS["repo"], WATCH_NSS["branch"], token)
+    if not new_base or not new_nss:
+        print("Could not read upstream HEADs.", file=sys.stderr)
+        return 1
+
+    base_moved = new_base != old_base
+    nss_moved = new_nss != old_nss
+    print(f"base: {old_base[:12]} -> {new_base[:12]} moved={base_moved}")
+    print(f"nss:  {old_nss[:12]} -> {new_nss[:12]} moved={nss_moved}")
+    if not base_moved and not nss_moved:
+        print("No upstream changes.")
+        return 0
+
+    # 1. Fast-forward test to _watch_main.
+    main_ref = _watch_get_ref(repo_full, "_watch_main", token)
+    main_sha = main_ref["object"]["sha"]
+    _watch_update_ref(repo_full, WATCH_TEST_BRANCH, main_sha, token, force=True)
+    print(f"test branch synced to _watch_main {main_sha[:12]}")
+
+    # 2. If the WATCH_NSS feed moved, update its pin in feeds.conf on test.
+    if nss_moved:
+        fc = _watch_get_file(repo_full, "feeds.conf", WATCH_TEST_BRANCH, token)
+        content = base64.b64decode(fc["content"]).decode()
+        new_content, n = WATCH_NSS["feeds_re"].subn(r"\g<1>" + new_nss, content)
+        if n != 1:
+            print("feeds.conf WATCH_NSS pin pattern not found; aborting.",
+                  file=sys.stderr)
+            return 1
+        _watch_put_file(repo_full, "feeds.conf", WATCH_TEST_BRANCH, new_content,
+                 fc["sha"],
+                 f"Upstream watch: WATCH_NSS feed pin -> {new_nss[:12]}", token)
+        print(f"feeds.conf WATCH_NSS pin updated to {new_nss[:12]} on test")
+
+    # 3. Dispatch the build on test with the new base HEAD.
+    dispatch = _watch_api(
+        "POST",
+        f"{WATCH_API}/repos/{repo_full}/actions/workflows/{WATCH_BUILD_WORKFLOW}/dispatches",
+        token,
+        {"ref": WATCH_TEST_BRANCH, "inputs": {
+            "device": "all", "firmware": "12.5",
+            "base_ref": new_base,
+        }})
+    print("Build dispatched on test with base_ref", new_base[:12])
+
+    # 4. Open an Issue listing the upstream changes.
+    lines = [
+        "Upstream moved; a beta build was triggered automatically on "
+        "the `test` branch (base_ref = latest upstream HEAD).",
+        "",
+        "This is a beta only. It is not merged to _watch_main and does not "
+        "affect stable. Flash and test it; merging to stable needs "
+        "your confirmation after testing.",
+        "",
+    ]
+    if base_moved:
+        lines.append(f"## {WATCH_BASE['label']}")
+        lines.append(f"{old_base[:12]} -> {new_base[:12]}")
+        for c in _watch_commits_between(WATCH_BASE["repo"], old_base, new_base, token):
+            lines.append(f"- {c['date']} `{c['sha']}` {c['msg']} ({c['url']})")
+        lines.append("")
+    if nss_moved:
+        lines.append(f"## {WATCH_NSS['label']}")
+        lines.append(f"{old_nss[:12]} -> {new_nss[:12]} (feeds.conf pin updated on test)")
+        for c in _watch_commits_between(WATCH_NSS["repo"], old_nss, new_nss, token):
+            lines.append(f"- {c['date']} `{c['sha']}` {c['msg']} ({c['url']})")
+        lines.append("")
+    body = "\n".join(lines)
+    title = f"Upstream moved, beta triggered ({date.today().isoformat()})"
+    try:
+        _watch_api("POST", f"{WATCH_API}/repos/{repo_full}/labels", token, {
+            "name": "upstream-watch", "color": "0e8a16",
+            "description": "Upstream source moved; beta triggered",
+        })
+    except urllib.error.HTTPError:
+        pass
+    issue = _watch_api("POST", f"{WATCH_API}/repos/{repo_full}/issues", token, {
+        "title": title, "body": body, "labels": ["upstream-watch"],
+    })
+    print(f"Issue opened: {issue.get('html_url')}")
+
+    # 5. Record the new HEADs.
+    with open(WATCH_STATE_PATH, "w", encoding="utf-8") as f:
+        json.dump({"base_sha": new_base, "nss_sha": new_nss}, f, indent=2)
+        f.write("\n")
+    return 0
+
+
+def cmd_upstream_watch(argv):
+    return _watch_main()
+
+
 COMMANDS = {
     "repo": cmd_repo,
     "patches": cmd_patches,
@@ -343,6 +539,7 @@ COMMANDS = {
     "artifact": cmd_artifact,
     "verify": cmd_verify,
     "filter-noise": cmd_filter_noise,
+    "upstream-watch": cmd_upstream_watch,
 }
 
 if __name__ == "__main__":
