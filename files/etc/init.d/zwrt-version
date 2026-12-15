@@ -1,0 +1,11 @@
+#!/bin/sh /etc/rc.common
+# Keep Firmware Version in sync every boot: uci-defaults only runs on
+# first boot, so a keep-settings sysupgrade would keep the old string.
+START=99
+
+boot() {
+	BVER=$(cat /etc/zwrt-version 2>/dev/null)
+	[ -n "$BVER" ] || return 0
+	DISP=$(echo "$BVER" | sed -E 's/^ZWRT-([0-9.]+)-[A-Z0-9-]+-([0-9]+)(-beta)?$/ZWRT \1 \2\3/; s/-beta$/ beta/')
+	sed -i "s|^DISTRIB_DESCRIPTION='.*'|DISTRIB_DESCRIPTION='$DISP'|" /etc/openwrt_release
+}
