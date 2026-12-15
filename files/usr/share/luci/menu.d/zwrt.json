@@ -1,7 +1,7 @@
 {
-	"admin/zwrt": {
-		"title": "ZWRT",
-		"order": 90,
+	"admin/system/usb-mode": {
+		"title": "USB Mode",
+		"order": 95,
 		"action": {
 			"type": "view",
 			"path": "zwrt"
