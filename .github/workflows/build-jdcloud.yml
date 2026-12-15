@@ -426,7 +426,13 @@ jobs:
           cd openwrt
           export GIT_HTTP_LOW_SPEED_LIMIT=1000
           export GIT_HTTP_LOW_SPEED_TIME=60
-          make download -j"$(nproc)" || make download -j1 || make download -j1 V=s
+          for attempt in 1 2 3; do
+            if make download -j"$(nproc)"; then break; fi
+            if [ "$attempt" -eq 3 ]; then echo "::error::make download failed after 3 attempts" >&2; exit 1; fi
+            echo "::warning::make download failed (attempt $attempt/3); removing incomplete files before retry."
+            find dl -type f -size -1024c -print -delete
+            sleep $((attempt * 5))
+          done
 
       - name: Build firmware
         run: |
@@ -436,6 +442,10 @@ jobs:
           # If the parallel build fails, the -j1 retry usually finds
           # the real error; V=s prints it.
           make -j"$(nproc)" || make -j1 || make -j1 V=s
+
+      - name: Check space usage
+        if: (!cancelled())
+        run: df -hT
 
       - name: Verify wireless stack built
         run: |
