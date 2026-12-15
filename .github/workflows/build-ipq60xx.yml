@@ -218,7 +218,7 @@ jobs:
               ./scripts/feeds install -a -p "$feed" 2>&1 | python3 ../scripts/filter-noise.py
               echo "FEED_OK $feed" >> "$GITHUB_STEP_SUMMARY"
             else
-              echo "::error::Feed $feed not found after update (check feeds.conf pin)" >&2
+              echo "::error::Feed $feed missing after update (check feeds.conf pin)" >&2
               exit 1
             fi
           done
@@ -261,7 +261,7 @@ jobs:
           cd openwrt
           PATCH_DIR="package/network/config/wifi-scripts/patches"
           mkdir -p "$PATCH_DIR"
-          test -f ../patches/0009-wifi-scripts-wpa-deny-ptk0-rekey.patch || { echo "::error:: repo patches/0009-wifi-scripts-wpa-deny-ptk0-rekey.patch not found"; exit 1; }
+          test -f ../patches/0009-wifi-scripts-wpa-deny-ptk0-rekey.patch || { echo "::error:: repo patches/0009-wifi-scripts-wpa-deny-ptk0-rekey.patch missing"; exit 1; }
           cp ../patches/0009-wifi-scripts-wpa-deny-ptk0-rekey.patch "$PATCH_DIR/"
           echo "=== WIFI-SCRIPTS PTK REKEY PATCH INSTALLED ==="
           ls -l "$PATCH_DIR/0009-wifi-scripts-wpa-deny-ptk0-rekey.patch"
@@ -434,7 +434,7 @@ jobs:
           # 3-stage fallback: parallel -> single-thread -> verbose.
           # If the parallel build fails, the -j1 retry usually finds
           # the real error; V=s prints it.
-          make -j"$(nproc)" || make -j1 || make -j1 V=s
+          set -o pipefail; make -j"$(nproc)" 2>&1 | python3 ../scripts/filter-noise.py || make -j1 || make -j1 V=s
 
       - name: Check space usage
         if: (!cancelled())
@@ -636,8 +636,8 @@ jobs:
           # One artifact per device (jdcloud-<device>-nss-<firmware>);
           # a device that did not build has no artifact — that is
           # normal for a single-device run, not an error.
-          gh run download "${{ github.run_id }}" --name "jdcloud-re-ss-01-nss-$FIRMWARE" --dir all-artifacts/re-ss-01 2>/dev/null || echo "(RE-SS-01 artifact not found)"
-          gh run download "${{ github.run_id }}" --name "jdcloud-re-cs-02-nss-$FIRMWARE" --dir all-artifacts/re-cs-02 2>/dev/null || echo "(RE-CS-02 artifact not found)"
+          gh run download "${{ github.run_id }}" --name "jdcloud-re-ss-01-nss-$FIRMWARE" --dir all-artifacts/re-ss-01 2>/dev/null || echo "(RE-SS-01 artifact missing)"
+          gh run download "${{ github.run_id }}" --name "jdcloud-re-cs-02-nss-$FIRMWARE" --dir all-artifacts/re-cs-02 2>/dev/null || echo "(RE-CS-02 artifact missing)"
           # Collect every firmware image, whatever sub-directory the
           # download laid out (find, not a fixed path): factory.bin
           # (first install) and sysupgrade.bin (upgrade from a
