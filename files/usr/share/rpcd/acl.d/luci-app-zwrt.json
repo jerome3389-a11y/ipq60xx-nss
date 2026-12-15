@@ -31,6 +31,9 @@
 				],
 				"/sbin/sysupgrade": [
 					"exec"
+				],
+				"/usr/sbin/zwrt-trim": [
+					"exec"
 				]
 			}
 		}
