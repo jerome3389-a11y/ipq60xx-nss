@@ -80,6 +80,10 @@ if grep -q '^DISTRIB_DESCRIPTION=' /etc/openwrt_release 2>/dev/null; then
 	# Display form is the baked version itself: ZWRT-<kernel>-<HW>-<build>[-beta]
 	DISP="$BVER"
 	sed -i "s|^DISTRIB_DESCRIPTION='.*'|DISTRIB_DESCRIPTION='${DISP:-ZWRT SNAPSHOT $REV}'|" /etc/openwrt_release
+	# Bust LuCI JS cache per build: resource_version is luciversion,
+	# unchanged when the luci feed does not move, so browsers keep
+	# serving stale view JS after an upgrade.
+	[ -n "$BVER" ] && sed -i "s|^\(luciversion = \".*\)\"|\1-$BVER\"|" /usr/lib/lua/luci/version.lua
 	else
 		sed -i "s|^DISTRIB_DESCRIPTION='.*'|DISTRIB_DESCRIPTION='ZWRT SNAPSHOT'|" /etc/openwrt_release
 	fi
