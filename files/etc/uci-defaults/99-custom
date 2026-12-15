@@ -39,9 +39,12 @@ uci commit system
 
 # --- Firmware Version (LuCI status page) ---
 # Rewrite DISTRIB_DESCRIPTION cleanly: ZWRT + snapshot revision. The
-# status page renders this text as a link to https://zwrt.us.ci (the
+# status page renders this text as a link to this project's repo
+# (https://github.com/jerome3389-a11y/jdcloud-ipq6018-nss, via the
 # 10_system.js overlay under files/www/luci-static), so no raw URL
-# here. The revision (DISTRIB_REVISION, e.g. r28478-abc123) pins the
+# here. The LuCI footer / login footer version link comes from
+# /etc/os-release (NAME + HOME_URL, read by the LuCI dispatcher):
+# point those at ZWRT + the promo page, and only there. The revision (DISTRIB_REVISION, e.g. r28478-abc123) pins the
 # exact snapshot, so others can find the matching package feeds
 # (kmods especially are tied to the exact revision). The stock
 # description also carries noise ("head branch" from the detached
@@ -55,6 +58,10 @@ if grep -q '^DISTRIB_DESCRIPTION=' /etc/openwrt_release 2>/dev/null; then
 	else
 		sed -i "s|^DISTRIB_DESCRIPTION='.*'|DISTRIB_DESCRIPTION='ZWRT SNAPSHOT'|" /etc/openwrt_release
 	fi
+fi
+if [ -f /etc/os-release ]; then
+	sed -i 's|^NAME=.*|NAME="ZWRT"|' /etc/os-release
+	sed -i 's|^HOME_URL=.*|HOME_URL="https://zwrt.us.ci"|' /etc/os-release
 fi
 
 exit 0
