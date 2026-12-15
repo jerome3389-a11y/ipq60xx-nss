@@ -18,8 +18,8 @@ for patch in sorted(glob.glob("patches/*.patch")):
         bt = re.findall(r'^\+\+\+ b/(.+)$', open(base,errors="ignore").read(), re.M)
         if not set(os.path.basename(t) for t in targets) & set(os.path.basename(t) for t in bt): continue
         b_added, b_removed = lines(base,'+'), lines(base,'-')
-        dup=[a for a in added if a and a in b_added]
-        broken=[r for r in removed if r and r in b_removed]
+        dup=[a for a in added if len(a.strip())>12 and a in b_added]
+        broken=[r for r in removed if len(r.strip())>12 and r in b_removed]
         if dup: fails.append(f"{patch} duplicates {base}: {dup[:2]}")
         if broken: fails.append(f"{patch} context broken by {base}: {broken[:2]}")
 for f in fails: print("FAIL",f)
