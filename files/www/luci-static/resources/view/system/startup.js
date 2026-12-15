@@ -1,0 +1,222 @@
+'use strict';
+'require view';
+'require rpc';
+'require fs';
+'require ui';
+
+// ZWRT overlay of luci-mod-system startup.js: upstream Initscripts and
+// Local Startup tabs unchanged, plus a Service Trim tab (zwrt-trim).
+// Re-sync when the luci feed changes the upstream original.
+
+var isReadonlyView = !L.hasViewPermission() || null;
+
+function trimTab() {
+	var status = E('div', [ _('Press Detect to check non-critical services.') ]);
+	var table = E('div');
+
+	function boxes() {
+		return Array.prototype.slice.call(table.querySelectorAll('input[type=checkbox]'));
+	}
+	function selected() {
+		return boxes().filter(function(cb) { return cb.checked; })
+			.map(function(cb) { return cb.value; });
+	}
+	function act(action, names) {
+		if (!names.length) { ui.addNotification(null, E('p', _('Nothing selected.'))); return; }
+		status.textContent = _('Working...');
+		fs.exec('/usr/sbin/zwrt-trim', [ action ].concat(names)).then(function(res) {
+			status.textContent = (res.stdout || '').trim().split('\n').join('; ');
+			detect();
+		}).catch(function() { status.textContent = _('Failed.'); });
+	}
+	function detect() {
+		status.textContent = _('Detecting...');
+		fs.exec('/usr/sbin/zwrt-trim', [ 'list' ]).then(function(res) {
+			var rows = (res.stdout || '').trim().split('\n').filter(Boolean).map(function(line) {
+				var p = line.split('|');
+				var unused = p[3] == 'unused';
+				return E('tr', [
+					E('td', [ E('input', { 'type': 'checkbox', 'value': p[0], 'checked': unused ? 'checked' : null }) ]),
+					E('td', [ p[0] ]),
+					E('td', [ p[1] ]),
+					E('td', [ p[2] ]),
+					E('td', [ p[3] ]),
+					E('td', [ p[4] || '' ]),
+					E('td', [
+						E('button', { 'class': 'btn cbi-button-negative', 'click': function() { act('disable', [ p[0] ]); } }, [ _('Disable') ]), ' ',
+						E('button', { 'class': 'btn cbi-button-positive', 'click': function() { act('enable', [ p[0] ]); } }, [ _('Enable') ])
+					])
+				]);
+			});
+			table.innerHTML = '';
+			table.appendChild(E('table', { 'class': 'table' }, [
+				E('tr', { 'class': 'tr table-titles' }, [
+					E('th', [ '' ]), E('th', [ _('Service') ]), E('th', [ _('Boot') ]),
+					E('th', [ _('Running') ]), E('th', [ _('Verdict') ]), E('th', [ _('Reason') ]),
+					E('th', [ _('Action') ])
+				])
+			].concat(rows)));
+			status.textContent = _('Unused services are pre-selected. Adjust the checkboxes freely before applying; critical services are never listed.');
+		}).catch(function() { status.textContent = _('Detection failed.'); });
+	}
+
+	return E('div', [
+		E('p', [ _('Detect non-critical services that are not in use and disable them. The detected list is editable: change any checkbox, or disable/enable a single service from its row. Re-enable any of them here at any time.') ]),
+		E('p', [ _('How to use: if you do not know which software a feature needs, select all and Enable selected so everything runs. Configure the feature you want and confirm it works, then come back here, Detect again, and Optimize: what the feature actually uses now shows as used, and the rest can be disabled safely.') ]),
+		E('div', [
+			E('button', { 'class': 'btn cbi-button-action', 'click': detect }, [ _('Detect') ]), ' ',
+			E('button', { 'class': 'btn', 'click': function() { boxes().forEach(function(cb) { cb.checked = true; }); } }, [ _('Select all') ]), ' ',
+			E('button', { 'class': 'btn', 'click': function() { boxes().forEach(function(cb) { cb.checked = false; }); } }, [ _('Select none') ]), ' ',
+			E('button', { 'class': 'btn cbi-button-negative', 'click': function() { act('disable', selected()); } }, [ _('Disable selected') ]), ' ',
+			E('button', { 'class': 'btn cbi-button-positive', 'click': function() { act('enable', selected()); } }, [ _('Enable selected') ])
+		]),
+		E('br'), status, E('br'), table
+	]);
+}
+
+return view.extend({
+	callRcList: rpc.declare({
+		object: 'rc',
+		method: 'list',
+		expect: { '': {} }
+	}),
+
+	callRcInit: rpc.declare({
+		object: 'rc',
+		method: 'init',
+		params: [ 'name', 'action' ]
+	}),
+
+	load: function() {
+		return Promise.all([
+			L.resolveDefault(fs.read('/etc/rc.local'), ''),
+			this.callRcList()
+		]);
+	},
+
+	handleAction: function(name, action, ev) {
+		return this.callRcInit(name, action).then(function(ret) {
+			if (ret)
+				throw _('Command failed');
+			return true;
+		}).catch(function(e) {
+			ui.addNotification(null, E('p', _('Failed to execute "/etc/init.d/%s %s" action: %s').format(name, action, e)));
+		});
+	},
+
+	handleEnableDisable: function(name, isEnabled, ev) {
+		return this.handleAction(name, isEnabled ? 'disable' : 'enable', ev).then(L.bind(function(name, isEnabled, btn) {
+			btn.parentNode.replaceChild(this.renderEnableDisable({ name: name, enabled: isEnabled }), btn);
+		}, this, name, !isEnabled, ev.currentTarget));
+	},
+
+	handleRcLocalSave: function(ev) {
+		var value = (document.querySelector('textarea').value || '').trim().replace(/\r\n/g, '\n') + '\n';
+		return fs.write('/etc/rc.local', value).then(function() {
+			document.querySelector('textarea').value = value;
+			ui.addNotification(null, E('p', _('Contents have been saved.')), 'info');
+		}).catch(function(e) {
+			ui.addNotification(null, E('p', _('Unable to save contents: %s').format(e.message)));
+		});
+	},
+
+	renderEnableDisable: function(init) {
+		return E('button', {
+			'class': 'btn cbi-button-%s'.format(init.enabled ? 'positive' : 'negative'),
+			'click': ui.createHandlerFn(this, 'handleEnableDisable', init.name, init.enabled),
+			'disabled': isReadonlyView
+		}, init.enabled ? _('Enabled') : _('Disabled'));
+	},
+
+	render: function(data) {
+		var rcLocal = data[0],
+		    initList = data[1],
+		    rows = [], list = [];
+
+		var table = E('table', { 'class': 'table' }, [
+			E('tr', { 'class': 'tr table-titles' }, [
+				E('th', { 'class': 'th' }, _('Start priority')),
+				E('th', { 'class': 'th' }, _('Initscript')),
+				E('th', { 'class': 'th nowrap cbi-section-actions' })
+			])
+		]);
+
+		for (var init in initList)
+			if (initList[init].start < 100)
+				list.push(Object.assign({ name: init }, initList[init]));
+
+		list.sort(function(a, b) {
+			if (a.start != b.start)
+				return a.start - b.start;
+			return a.name > b.name;
+		});
+
+		for (var i = 0; i < list.length; i++) {
+			rows.push([
+				'%02d'.format(list[i].start),
+				list[i].name,
+				E('div', [
+					this.renderEnableDisable(list[i]),
+					E('button', {
+						'class': 'btn cbi-button-action',
+						'click': ui.createHandlerFn(this, 'handleAction', list[i].name, 'start'),
+						'disabled': isReadonlyView
+					}, _('Start', 'daemon start action')),
+					E('button', {
+						'class': 'btn cbi-button-action',
+						'click': ui.createHandlerFn(this, 'handleAction', list[i].name, 'restart'),
+						'disabled': isReadonlyView
+					}, _('Restart', 'daemon restart action')),
+					E('button', {
+						'class': 'btn cbi-button-action',
+						'click': ui.createHandlerFn(this, 'handleAction', list[i].name, 'reload'),
+						'disabled': isReadonlyView
+					}, _('Reload', 'daemon reload action')),
+					E('button', {
+						'class': 'btn cbi-button-action',
+						'click': ui.createHandlerFn(this, 'handleAction', list[i].name, 'stop'),
+						'disabled': isReadonlyView
+					}, _('Stop', 'daemon stop action'))
+				])
+			]);
+		}
+
+		cbi_update_table(table, rows);
+
+		var view = E('div', {}, [
+			E('h2', _('Startup')),
+			E('div', {}, [
+				E('div', { 'class': 'cbi-section', 'data-tab': 'init', 'data-tab-title': _('Initscripts') }, [
+					E('p', {}, _('You can enable or disable installed init scripts here. Changes will be applied after a device reboot.<br /><strong>Warning: If you disable essential init scripts like "network", your device might become inaccessible!</strong>')),
+					table
+				]),
+				E('div', { 'class': 'cbi-section', 'data-tab': 'rc', 'data-tab-title': _('Local Startup') }, [
+					E('p', {}, _('This is the content of /etc/rc.local. Insert your own commands here (in front of \'exit 0\') to execute them at the end of the boot process.')),
+					E('p', {}, E('textarea', {
+						'style': 'width:100%',
+						'rows': 20,
+						'disabled': isReadonlyView
+					}, [ (rcLocal != null ? rcLocal : '') ])),
+					E('div', { 'class': 'cbi-page-actions' }, [
+						E('button', {
+							'class': 'btn cbi-button-save',
+							'click': ui.createHandlerFn(this, 'handleRcLocalSave'),
+							'disabled': isReadonlyView
+						}, _('Save'))
+					])
+				]),
+				E('div', { 'class': 'cbi-section', 'data-tab': 'trim', 'data-tab-title': _('Service Trim') }, [
+					trimTab()
+				])
+			])
+		]);
+
+		ui.tabs.initTabGroup(view.lastElementChild.childNodes);
+
+		return view;
+	},
+
+	handleSaveApply: null,
+	handleSave: null,
+	handleReset: null
+});
