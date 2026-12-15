@@ -43,10 +43,11 @@ if os.path.exists(sc):
 uc = rf("etc/uci-defaults/99-custom")
 if os.path.exists(uc):
     check("hostname-zwrt", "ZWRT" in open(uc, errors="ignore").read())
-js = glob.glob(f"{root}/www/luci-static/resources/view/status/include/10_system.js")
-if js:
-    t = open(js[0], errors="ignore").read()
-    check("update-check-js", "__zwrtUpdateCheck" in t)
+js = rf("www/luci-static/resources/view/zwrt/update.js")
+check("update-check-js-exists", os.path.exists(js))
+if os.path.exists(js):
+    t = open(js, errors="ignore").read()
+    check("update-check-js", "releases/latest" in t)
 for p in passes: print(f"PASS {p}")
 for f in fails: print(f"FAIL {f}")
 print(f"ARTIFACT CHECK: {'ALL PASS' if not fails else str(len(fails))+' FAIL'} ({len(passes)} pass)")
