@@ -106,6 +106,12 @@ check_homeproxy() {
 	[ "$(cfg homeproxy.config.enabled)" = "1" ] && echo "used|proxy enabled" || echo "unused|not enabled in config"
 }
 
+# Firmware-bundled files live in the read-only ROM; anything only
+# in the overlay was installed afterwards by the user.
+origin_of() {
+	if [ -e "/rom$1" ]; then echo firmware; else echo installed; fi
+}
+
 proc_of() {
 	case "$1" in
 		aria2) echo aria2c ;;
@@ -141,7 +147,7 @@ case "$1" in
 			else
 				reason="$reason; no config file"
 			fi
-			echo "$name|$boot|$running|$v|$reason"
+			echo "$name|$boot|$running|$v|[$(origin_of /etc/init.d/$name)] $reason"
 		done
 		# Anything else with an init script: user-installed or
 		# firmware-default services outside the known lists.
@@ -167,7 +173,7 @@ case "$1" in
 			else
 				reason="$reason; no config file"
 			fi
-			echo "$name|$boot|unknown|$v|$reason"
+			echo "$name|$boot|unknown|$v|[$(origin_of /etc/init.d/$name)] $reason"
 		done
 		# Installed LuCI themes other than the selected one.
 		active=$(cfg luci.main.mediaurlbase)
@@ -176,9 +182,9 @@ case "$1" in
 			case "$theme" in resources|bootstrap) continue ;; esac
 			[ -d "/usr/lib/lua/luci/view/themes/$theme" ] || [ -f "$dir/cascade.css" ] || continue
 			if [ "$active" = "/luci-static/$theme" ]; then
-				echo "theme:$theme|selected|yes|used|active LuCI theme"
+				echo "theme:$theme|selected|yes|used|[$(origin_of /www/luci-static/$theme)] active LuCI theme"
 			else
-				echo "theme:$theme|not-selected|no|unused|installed theme, not selected (report only)"
+				echo "theme:$theme|not-selected|no|unused|[$(origin_of /www/luci-static/$theme)] theme not selected (report only)"
 			fi
 		done
 		;;
