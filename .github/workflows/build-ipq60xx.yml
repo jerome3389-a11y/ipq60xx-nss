@@ -109,6 +109,17 @@ jobs:
               ;;
           esac
 
+      - name: Check server performance
+        run: |
+          set -Eeuo pipefail
+          echo "--- CPU ---"
+          nproc
+          grep -m1 "model name" /proc/cpuinfo
+          echo "--- memory ---"
+          free -h
+          echo "--- disk ---"
+          df -hT
+
       - name: Install build dependencies
         run: |
           set -Eeuo pipefail
@@ -203,6 +214,21 @@ jobs:
       # feed trees, not in this repo — do NOT patch feed Makefiles to
       # silence them (fragile, unnecessary modification). If a future
       # feed pin changes them, re-audit; do not chase them per-build.
+      - name: Refresh build cache
+        run: |
+          set -Eeuo pipefail
+          if [ -d openwrt/staging_dir ]; then
+            find openwrt/staging_dir -type d -name "stamp" -path "*host*" | while read -r dir; do
+              find "$dir" -type f -exec touch {} +
+            done
+            find openwrt/staging_dir -type d -name "stamp" -not -path "*target*" -not -path "*host*" | while read -r dir; do
+              find "$dir" -type f -exec touch {} +
+            done
+            echo "=== CACHE REFRESH OK ==="
+          else
+            echo "(no staging_dir to refresh: cache miss or first run)"
+          fi
+
       - name: Update and install feeds
         run: |
           set -Eeuo pipefail
@@ -523,7 +549,7 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: jdcloud-${{ env.SHORT }}-nss-${{ inputs.firmware }}
+          name: ipq60xx-${{ env.SHORT }}-nss-${{ inputs.firmware }}
           path: |
             artifacts/
             diagnostics/
@@ -609,7 +635,7 @@ jobs:
     # Serialize release creation: two runs must never publish at the
     # same time (the changelog reads the latest release tag).
     concurrency:
-      group: jdcloud-release
+      group: ipq60xx-release
       cancel-in-progress: false
     permissions:
       contents: write
@@ -633,11 +659,11 @@ jobs:
           set -Eeuo pipefail
           trap 'status=$?; printf "ERROR: command failed at line %s (exit %s): %s\n" "$LINENO" "$status" "$BASH_COMMAND" >&2; exit "$status"' ERR
           mkdir -p all-artifacts release-files
-          # One artifact per device (jdcloud-<device>-nss-<firmware>);
+          # One artifact per device (ipq60xx-<device>-nss-<firmware>);
           # a device that did not build has no artifact — that is
           # normal for a single-device run, not an error.
-          gh run download "${{ github.run_id }}" --name "jdcloud-re-ss-01-nss-$FIRMWARE" --dir all-artifacts/re-ss-01 2>/dev/null || echo "(RE-SS-01 artifact missing)"
-          gh run download "${{ github.run_id }}" --name "jdcloud-re-cs-02-nss-$FIRMWARE" --dir all-artifacts/re-cs-02 2>/dev/null || echo "(RE-CS-02 artifact missing)"
+          gh run download "${{ github.run_id }}" --name "ipq60xx-re-ss-01-nss-$FIRMWARE" --dir all-artifacts/re-ss-01 2>/dev/null || echo "(RE-SS-01 artifact missing)"
+          gh run download "${{ github.run_id }}" --name "ipq60xx-re-cs-02-nss-$FIRMWARE" --dir all-artifacts/re-cs-02 2>/dev/null || echo "(RE-CS-02 artifact missing)"
           # Collect every firmware image, whatever sub-directory the
           # download laid out (find, not a fixed path): factory.bin
           # (first install) and sysupgrade.bin (upgrade from a
