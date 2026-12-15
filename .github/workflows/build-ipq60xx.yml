@@ -727,11 +727,11 @@ jobs:
           KERNEL="${VERSION%%-*}"
           if [ "$BRANCH" = "refs/heads/main" ]; then
             IS_BETA="false"
-            RELEASE_NAME="ZWRT IPQ6018 NSS FW $FIRMWARE - Kernel $KERNEL (Build #${{ github.run_number }}, attempt ${{ github.run_attempt }})"
+            RELEASE_NAME="ZWRT IPQ6018 NSS FW $FIRMWARE - Kernel $KERNEL (Build #${{ github.run_number }})"
             BETA_NOTE=""
           else
             IS_BETA="true"
-            RELEASE_NAME="ZWRT IPQ6018 NSS FW $FIRMWARE - Kernel $KERNEL (Build #${{ github.run_number }}, attempt ${{ github.run_attempt }}) (Beta)"
+            RELEASE_NAME="ZWRT IPQ6018 NSS FW $FIRMWARE - Kernel $KERNEL (Build #${{ github.run_number }}) (Beta)"
             BETA_NOTE="Beta (test build): this firmware has not been flash-verified on real hardware. It is published for testing; do not use it as your daily driver until it is confirmed."
           fi
           {
