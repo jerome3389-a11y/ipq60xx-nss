@@ -447,6 +447,9 @@ jobs:
         if: (!cancelled())
         run: df -hT
 
+      - name: Artifact check (all problems at once)
+        run: python3 scripts/check-artifact.py openwrt
+
       - name: Verify wireless stack built
         run: |
           set -Eeuo pipefail
