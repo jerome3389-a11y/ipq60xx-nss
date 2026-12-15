@@ -215,7 +215,7 @@ jobs:
             # here with its name instead of later at defconfig with a
             # confusing dropped-symbol error.
             if [ -d "feeds/$feed" ]; then
-              ./scripts/feeds install -a -p "$feed"
+              ./scripts/feeds install -a -p "$feed" 2>&1 | python3 ../scripts/filter-noise.py
               echo "FEED_OK $feed" >> "$GITHUB_STEP_SUMMARY"
             else
               echo "::error::Feed $feed not found after update (check feeds.conf pin)" >&2
@@ -336,7 +336,7 @@ jobs:
             sed -i 's/^CONFIG_NSS_FIRMWARE_VERSION_12_5=y$/# CONFIG_NSS_FIRMWARE_VERSION_12_5 is not set/' .config
             sed -i 's/^# CONFIG_NSS_FIRMWARE_VERSION_12_2 is not set$/CONFIG_NSS_FIRMWARE_VERSION_12_2=y/' .config
           fi
-          make defconfig
+          make defconfig 2>&1 | python3 ../scripts/filter-noise.py
           # --- Defconfig guard: EVERY missing symbol reported at once ---
           missing=0
           while IFS= read -r line; do
@@ -546,6 +546,7 @@ jobs:
             ls -l artifacts/ | tail -n +2 | awk '{print "  - " $9 " (" $5 " bytes)"}'
             echo ""
             cat diagnostics/sha256sums.txt
+            echo "- Packages in image: $(cat diagnostics/*.manifest 2>/dev/null | wc -l) (full list: diagnostics/*.manifest in artifact)"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Delete old caches
