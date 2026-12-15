@@ -3,13 +3,13 @@
 # "Load custom configuration" step, inside the cloned base tree).
 #
 # What it does, and only this:
-#   1. q6_region 64 MB for RE-SS-01 (user decision 2026-11-05).
+#   1. q6_region 64 MB for RE-SS-01 .
 #   2. Fetch Argon theme + argon-config (latest master, like the
 #      CR880x project; recorded in third-party-sources.txt).
-#   3. Fetch the Athena LED app (latest master — user decision
+#   3. Fetch the Athena LED app (latest master — project decision
 #      2026-11-06: all plugins/software use the latest version on
 #      every build; recorded in third-party-sources.txt).
-#   4. Proxy core latest release (user decision 2026-11-06): the
+#   4. Proxy core latest release : the
 #      packages feed lags, so resolve the latest release on every
 #      build and rewrite the feed package's PKG_VERSION + PKG_HASH
 #      in place; recorded in third-party-sources.txt.
@@ -17,13 +17,13 @@
 #      (it replaces the base-files file; see section 5).
 #   6. Fork rc.local additions (LRU_GEN enable + noatime remount).
 #
-# Standing rule (user decision 2026-11-06): ALL plugins and
+# Standing rule : ALL plugins and
 # software use the LATEST version on every build, automatically.
 # That is why Argon, Athena LED and the proxy core are all
 # fetched at their latest on every build (master / latest release),
 # never a pinned commit. The base tree and the NSS feed stay PINNED
 # (reproducible core); the other feeds float to their branch HEAD
-# on every build (user decision 2026-12-08).
+# on every build .
 #
 # The proxy is managed in LuCI (homeproxy, from the luci feed);
 # no PassWall.
@@ -169,7 +169,7 @@ cp /tmp/luci-app-diskman-src/Parted.Makefile package/parted/Makefile
 fetch_source https://github.com/NONGFAH/luci-app-athena-led package/luci-app-athena-led Makefile main ATHENA_LED_COMMIT
 chmod +x package/luci-app-athena-led/root/etc/init.d/athena_led package/luci-app-athena-led/root/usr/sbin/athena-led
 
-# --- 4. Proxy core latest release (user decision 2026-11-06) ---
+# --- 4. Proxy core latest release  ---
 # The proxy core comes from the packages feed (net/sing-box), whose
 # version lags (1.12.25 at the feed tip, while the latest release is
 # newer). The user ordered all plugins/software to use the latest

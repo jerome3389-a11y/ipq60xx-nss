@@ -2,7 +2,7 @@
 # First-boot customizations for jdcloud-ipq6018-nss.
 # Runs once on first boot (the uci-defaults mechanism removes this file
 # afterwards). No set -e: a failed step must not abort the rest.
-# Kept presets (user decision 2026-11-07, synced with CR880x): BBR,
+# Kept presets (project decision, synced with CR880x): BBR,
 # Argon theme, qca-nss-drv. No DNS hijack, no dnsmasq tuning, no
 # static wireless, no baked-in network config.
 
