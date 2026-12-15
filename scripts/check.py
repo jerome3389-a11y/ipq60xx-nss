@@ -253,7 +253,14 @@ def cmd_artifact(argv):
     wp = rf("etc/init.d/zwrt-boot")
     if os.path.exists(wp):
         t = open(wp, errors="ignore").read()
-        check("zwrt-boot-no-quoted-uci", not re.search(r"uci set \S+='", t))
+        # Quoted UCI values are only a bug in the wifi preset (the
+        # 26-1 unflashable beta); first_boot legitimately quotes
+        # timezone/hostname values, so scope the check to the preset.
+        preset = re.search(r"apply_iface\(\) \{.*?^\}", t, re.M | re.S)
+        preset = preset.group(0) if preset else ""
+        m = re.search(r"wifi_preset\(\) \{.*?^\}", t, re.M | re.S)
+        preset += m.group(0) if m else ""
+        check("zwrt-boot-no-quoted-uci", bool(preset) and not re.search(r"uci set \S+='", preset))
         check("zwrt-boot-ssid", "ZWRT" in t)
     sc = rf("etc/sysctl.conf")
     if os.path.exists(sc):
