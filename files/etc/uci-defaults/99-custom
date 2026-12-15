@@ -1,5 +1,5 @@
 #!/bin/sh
-# First-boot customizations for jdcloud-ipq6018-nss.
+# First-boot customizations for ipq60xx-nss.
 # Runs once on first boot (the uci-defaults mechanism removes this file
 # afterwards). No set -e: a failed step must not abort the rest.
 # Kept presets (project decision, synced with CR880x): BBR,
@@ -55,7 +55,7 @@ uci commit system
 # --- Firmware Version (LuCI status page) ---
 # Rewrite DISTRIB_DESCRIPTION cleanly: ZWRT + snapshot revision. The
 # status page renders this text as a link to this project's repo
-# (https://github.com/jerome3389-a11y/jdcloud-ipq6018-nss, via the
+# (https://github.com/jerome3389-a11y/ipq60xx-nss, via the
 # 10_system.js overlay under files/www/luci-static), so no raw URL
 # here. The LuCI footer / login footer version link comes from
 # /etc/os-release (NAME + HOME_URL, read by the LuCI dispatcher):

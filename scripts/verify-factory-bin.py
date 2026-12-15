@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the built JDCloud factory/sysupgrade images (jdcloud-ipq6018-nss).
+"""Verify the built JDCloud factory/sysupgrade images (ipq60xx-nss).
 
 Checks, for one device profile:
   * factory.bin exists, is non-empty, and starts with the FIT magic
