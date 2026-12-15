@@ -26,24 +26,23 @@ roots = glob.glob(f"{ow}/build_dir/target-*/root-*")
 check("rootfs-exists", bool(roots))
 root = roots[0] if roots else ""
 def rf(p): return os.path.join(root, p) if root else ""
-for rel in ["etc/init.d/wifi-preset", "etc/uci-defaults/99-custom", "etc/sysctl.conf"]:
+for rel in ["etc/init.d/zwrt-boot", "etc/sysctl.conf"]:
     p = rf(rel)
     check(f"rootfs:{rel}", os.path.exists(p))
     if rel.startswith("etc/init.d") and os.path.exists(p):
         check(f"exec:{rel}", os.access(p, os.X_OK))
-wp = rf("etc/init.d/wifi-preset")
+wp = rf("etc/init.d/zwrt-boot")
 if os.path.exists(wp):
     t = open(wp, errors="ignore").read()
-    check("wifi-preset-no-quoted-uci", not re.search(r"uci set \S+='", t))
-    check("wifi-preset-ssid", "ZWRT" in t)
+    check("zwrt-boot-no-quoted-uci", not re.search(r"uci set \S+='", t))
+    check("zwrt-boot-ssid", "ZWRT" in t)
 sc = rf("etc/sysctl.conf")
 if os.path.exists(sc):
     t = open(sc, errors="ignore").read()
     check("sysctl-bbr", "tcp_congestion_control" in t or "bbr" in t)
-uc = rf("etc/uci-defaults/99-custom")
-if os.path.exists(uc):
-    check("hostname-zwrt", "ZWRT" in open(uc, errors="ignore").read())
-js = rf("www/luci-static/resources/view/zwrt/update.js")
+if os.path.exists(wp):
+    check("hostname-zwrt", "hostname='ZWRT'" in open(wp, errors="ignore").read())
+js = rf("www/luci-static/resources/view/system/flash.js")
 check("update-check-js-exists", os.path.exists(js))
 if os.path.exists(js):
     t = open(js, errors="ignore").read()

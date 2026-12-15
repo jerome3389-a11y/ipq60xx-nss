@@ -282,7 +282,7 @@ ensure_rc_command 'mount -o remount,noatime,nodiratime /'
 # voltage tweak (commented out in the upstream script itself — not in the user's
 # live firmware); MULTI_PROFILE + PER_DEVICE_ROOTFS (the scaffold's
 # per-device configs + caller all-default already cover both
-# devices); CONFIG_DEFAULT_TCP_CONG (dropped by defconfig; 99-custom
+# devices); CONFIG_DEFAULT_TCP_CONG (dropped by defconfig; zwrt-boot
 # sets BBR at first boot); the upstream's "# CONFIG_FEED_* is not set"
 # lines (stale; feeds are enabled via feeds.conf); the disabled
 # fs/bluetooth/ikconfig/ir/sound/usb-audio/nfc/hamradio lines
