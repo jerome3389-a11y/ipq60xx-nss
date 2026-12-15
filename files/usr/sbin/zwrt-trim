@@ -16,7 +16,7 @@
 # Verdict "unused" is conservative. A service configured on but with
 # an untouched config and no connections becomes "optional".
 
-CANDIDATES="aria2 ksmbd minidlna ttyd miniupnpd p910nd adblock sqm homeproxy sing-box"
+CANDIDATES="aria2 ksmbd minidlna ttyd miniupnpd p910nd adblock sqm homeproxy sing-box arpbind athena-led"
 # Critical services are excluded twice: they are not in CANDIDATES,
 # and this denylist refuses them even if named explicitly.
 CRITICAL="network netifd dnsmasq odhcpd firewall firewall4 wpad hostapd dropbear uhttpd rpcd cron sysntpd system procd ubus logd urngd urandom_seed wifi-preset wifi-keep-multicast qca-nss-drv nss irqbalance zram-swap usb-mode boot done fstab gpio_switch led sysctl umount mountd sysfixtime urandom_seed packet_steering switch_leds dsl_control leds"
@@ -121,6 +121,13 @@ origin_of() {
 	if [ -e "/rom$1" ]; then echo firmware; else echo installed; fi
 }
 
+check_arpbind() {
+	[ "$(cfg arpbind.config.enabled)" = "1" ] && echo "used|enabled in config" || echo "unused|not enabled in config"
+}
+check_athena_led() {
+	echo "optional|Athena LED display"
+}
+
 proc_of() {
 	case "$1" in
 		aria2) echo aria2c ;;
@@ -132,6 +139,8 @@ proc_of() {
 		adblock) echo adblock ;;
 		sqm) echo sqm ;;
 		homeproxy|sing-box) echo sing-box ;;
+		arpbind) echo arpbind ;;
+		athena-led) echo athena-led ;;
 	esac
 }
 
