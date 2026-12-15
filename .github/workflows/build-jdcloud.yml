@@ -502,6 +502,8 @@ jobs:
           [ -n "$SYSUPGRADE_BIN" ] && mv "$SYSUPGRADE_BIN" "artifacts/${HW}-${VERSION}-sysupgrade.bin"
           cp openwrt/bin/targets/qualcommax/ipq60xx/config.buildinfo diagnostics/ 2>/dev/null || true
           cp openwrt/bin/targets/qualcommax/ipq60xx/feeds.buildinfo diagnostics/ 2>/dev/null || true
+          # Package manifest: exactly what is inside the image.
+          cp openwrt/bin/targets/qualcommax/ipq60xx/*.manifest diagnostics/
           cp full.config diagnostics/full.config
           cp openwrt/third-party-sources.txt diagnostics/ 2>/dev/null || true
           cp feeds-installed.txt diagnostics/ 2>/dev/null || true
