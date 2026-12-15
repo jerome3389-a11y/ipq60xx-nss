@@ -9,7 +9,12 @@
 			},
 			"uci": [
 				"zwrt"
-			]
+			],
+			"file": {
+				"/tmp/sysinfo/board_name": [
+					"read"
+				]
+			}
 		},
 		"write": {
 			"uci": [
@@ -17,6 +22,14 @@
 			],
 			"ubus": {
 				"file": [
+					"exec"
+				]
+			},
+			"file": {
+				"/usr/bin/wget": [
+					"exec"
+				],
+				"/sbin/sysupgrade": [
 					"exec"
 				]
 			}
