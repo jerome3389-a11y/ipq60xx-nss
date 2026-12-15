@@ -432,7 +432,8 @@ jobs:
             # exactly which build is running (same formula as the
             # release file name).
             KVER=$(grep -oE 'KERNEL_(TESTING_)?PATCHVER:=[0-9.]+' target/linux/qualcommax/Makefile | tail -1 | cut -d= -f2)
-            BVER="${KVER}-${{ inputs.firmware }}-${{ github.run_number }}"
+            case "${{ env.SHORT }}" in re-ss-01) HW="RE-SS-01" ;; re-cs-02) HW="RE-CS-02" ;; *) HW="${{ env.SHORT }}" ;; esac
+            BVER="ZWRT-${KVER}-${HW}-${{ github.run_number }}"
             if [ "${{ github.ref }}" != "refs/heads/main" ]; then BVER="${BVER}-beta"; fi
             echo "$BVER" > files/etc/zwrt-version
             echo "=== BAKED VERSION: $BVER ==="
@@ -534,12 +535,12 @@ jobs:
           fi
           [ -n "$KERNEL" ] || KERNEL="$(grep -E '^KERNEL_PATCHVER:=' openwrt/target/linux/qualcommax/Makefile | head -1 | cut -d= -f2 | tr -d ' ' || true)"
           [ -n "$KERNEL" ] || { echo "ERROR: cannot read kernel version" >&2; exit 1; }
-          VERSION="${KERNEL}-$FIRMWARE-${{ github.run_number }}"
+          VERSION="ZWRT-${KERNEL}-${{ github.run_number }}"
           if [ "$BRANCH" != "refs/heads/main" ]; then VERSION="${VERSION}-beta"; fi
           FACTORY_BIN="$(ls artifacts/*factory.bin 2>/dev/null | head -1 || true)"
-          [ -n "$FACTORY_BIN" ] && mv "$FACTORY_BIN" "artifacts/${HW}-${VERSION}-factory.bin"
+          [ -n "$FACTORY_BIN" ] && mv "$FACTORY_BIN" "artifacts/ZWRT-${KERNEL}-${HW}-${{ github.run_number }}${VERSION##*${{ github.run_number }}}-factory.bin"
           SYSUPGRADE_BIN="$(ls artifacts/*sysupgrade.bin 2>/dev/null | head -1 || true)"
-          [ -n "$SYSUPGRADE_BIN" ] && mv "$SYSUPGRADE_BIN" "artifacts/${HW}-${VERSION}-sysupgrade.bin"
+          [ -n "$SYSUPGRADE_BIN" ] && mv "$SYSUPGRADE_BIN" "artifacts/ZWRT-${KERNEL}-${HW}-${{ github.run_number }}${VERSION##*${{ github.run_number }}}-sysupgrade.bin"
           cp openwrt/bin/targets/qualcommax/ipq60xx/config.buildinfo diagnostics/ 2>/dev/null || true
           cp openwrt/bin/targets/qualcommax/ipq60xx/feeds.buildinfo diagnostics/ 2>/dev/null || true
           # Package manifest: exactly what is inside the image.
@@ -723,8 +724,8 @@ jobs:
             v="${v%-sysupgrade.bin}"
             [ "$VERSION" = "$v" ] || { echo "::error::sysupgrade version mismatch: $VERSION vs $v" >&2; exit 1; }
           done
-          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+-[0-9.]+-[0-9]+(-beta)?$' || { echo "::error::version does not look like kernel-NSS-run: $VERSION" >&2; exit 1; }
-          KERNEL="${VERSION%%-*}"
+          echo "$VERSION" | grep -Eq '^ZWRT-[0-9]+\.[0-9]+-[0-9]+(-beta)?$' || { echo "::error::version does not look like kernel-NSS-run: $VERSION" >&2; exit 1; }
+          KERNEL="$(echo "$VERSION" | cut -d- -f2)"
           if [ "$BRANCH" = "refs/heads/main" ]; then
             IS_BETA="false"
             RELEASE_NAME="ZWRT IPQ6018 NSS FW $FIRMWARE - Kernel $KERNEL (Build #${{ github.run_number }})"
