@@ -23,7 +23,7 @@ return view.extend({
 				: 'https://api.github.com/repos/' + REPO + '/releases/latest';
 			fetch(url).then(function(r) { if (!r.ok) throw new Error(r.status); return r.json(); })
 			.then(function(data) {
-				var rel = Array.isArray(data) ? data.filter(function(x) { return x.prerelease; })[0] : data;
+				var rel = Array.isArray(data) ? data.filter(function(x) { return x.prerelease; }).sort(function(a, b) { return new Date(b.published_at) - new Date(a.published_at); })[0] : data;
 				if (!rel) { status.textContent = _('No release found.'); return; }
 				return fs.read('/tmp/sysinfo/board_name').catch(function() { return ''; }).then(function(board) {
 					board = board.trim().split(',').pop();
