@@ -16,7 +16,7 @@ return view.extend({
 		o.default = 'usb2';
 		o.onchange = function() {
 			return m.save().then(function() {
-				return fs.exec('/etc/init.d/usb-mode', [ 'reload' ]);
+				return fs.exec('/etc/init.d/zwrt-boot', [ 'reload' ]);
 			});
 		};
 		return m.render();

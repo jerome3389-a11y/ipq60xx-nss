@@ -19,7 +19,7 @@
 CANDIDATES="aria2 ksmbd minidlna ttyd miniupnpd p910nd adblock sqm homeproxy sing-box arpbind athena-led"
 # Critical services are excluded twice: they are not in CANDIDATES,
 # and this denylist refuses them even if named explicitly.
-CRITICAL="network netifd dnsmasq odhcpd firewall firewall4 wpad hostapd dropbear uhttpd rpcd cron sysntpd system procd ubus logd urngd urandom_seed wifi-preset wifi-keep-multicast qca-nss-drv nss irqbalance zram-swap usb-mode boot done fstab gpio_switch led sysctl umount mountd sysfixtime urandom_seed packet_steering switch_leds dsl_control leds"
+CRITICAL="network netifd dnsmasq odhcpd firewall firewall4 wpad hostapd dropbear uhttpd rpcd cron sysntpd system procd ubus logd urngd urandom_seed zwrt-boot qca-nss-drv nss irqbalance zram-swap boot done fstab gpio_switch led sysctl umount mountd sysfixtime urandom_seed packet_steering switch_leds dsl_control leds"
 
 cfg() { uci -q get "$1" 2>/dev/null; }
 
