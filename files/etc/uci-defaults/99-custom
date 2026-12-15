@@ -28,4 +28,13 @@ uci commit luci
 /etc/init.d/qca-nss-drv enable >/dev/null 2>&1
 /etc/init.d/qca-nss-drv start >/dev/null 2>&1
 
+# --- Hostname: ZWRT ---
+# The base tree's config_generate defaults the hostname to
+# ImmortalWrt, and the Argon top bar / login page brand text is the
+# hostname. Set it here, on first boot / after a reset, when the
+# system config has just been generated. A kept config on sysupgrade
+# keeps the user's hostname: this file does not run again then.
+uci set system.@system[0].hostname='ZWRT'
+uci commit system
+
 exit 0

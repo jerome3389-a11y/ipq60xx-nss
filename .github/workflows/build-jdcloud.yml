@@ -497,13 +497,21 @@ jobs:
       - name: Build summary
         run: |
           set -Eeuo pipefail
+          # Kernel actually built, same rule as the image naming:
+          # CONFIG_TESTING_KERNEL=y builds KERNEL_TESTING_PATCHVER.
+          KERNEL=""
+          if grep -q '^CONFIG_TESTING_KERNEL=y' openwrt/.config; then
+            KERNEL="$(grep -E '^KERNEL_TESTING_PATCHVER:=' openwrt/target/linux/qualcommax/Makefile | head -1 | cut -d= -f2 | tr -d ' ' || true)"
+          fi
+          [ -n "$KERNEL" ] || KERNEL="$(grep -E '^KERNEL_PATCHVER:=' openwrt/target/linux/qualcommax/Makefile | head -1 | cut -d= -f2 | tr -d ' ' || true)"
           {
             echo "## Build ${{ env.DEVICE }} (NSS FW ${{ inputs.firmware }})"
             echo ""
-            echo "- Base: laipeng668/immortalwrt openwrt-25.12 (kernel 6.18) @ ${BASE_COMMIT}"
-            echo "- Kernel: 6.18"
+            echo "- Base: laipeng668/immortalwrt openwrt-25.12 @ ${BASE_COMMIT}"
+            echo "- Kernel: $KERNEL"
             echo "- Device: ${{ env.SUPPORTED_MODELS }}"
-            echo "- Images: factory.bin + sysupgrade.bin"
+            echo "- Images:"
+            ls -l artifacts/ | tail -n +2 | awk '{print "  - " $9 " (" $5 " bytes)"}'
             echo ""
             cat diagnostics/sha256sums.txt
           } >> "$GITHUB_STEP_SUMMARY"
@@ -770,7 +778,7 @@ jobs:
             Default credentials (public defaults, change after flashing if you want):
             - WiFi: SSID ZWRT (2.4G) / ZWRT_5G (5G), password 12345678 (WPA2)
             - Root: password
-            - LAN: 192.168.1.1, hostname OpenWrt
+            - LAN: 192.168.1.1, hostname ZWRT
             - Proxy core installed, unconfigured — manage it in LuCI (homeproxy).
 
       # Draft digest verification (yingjiedev-style, two-phase): download
