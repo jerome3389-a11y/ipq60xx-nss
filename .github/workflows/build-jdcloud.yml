@@ -74,6 +74,14 @@ jobs:
           # all older commits) present in the clone.
           fetch-depth: 0
 
+      - name: Check repository consistency
+        run: |
+          set -Eeuo pipefail
+          # First step, fails in seconds: referenced files exist,
+          # main/test parity, overlay modes, shell/JS/config checks.
+          # One PASS/FAIL line per check, table in the step summary.
+          python3 scripts/check-repo.py
+
       - name: Set up environment
         run: |
           set -Eeuo pipefail
