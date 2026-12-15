@@ -100,8 +100,11 @@ return baseclass.extend({
 			E('td', { 'class': 'td left', 'width': '33%' }, [ _('Firmware Update') ]),
 			updateCell
 		]));
-		fetch('https://api.github.com/repos/jerome3389-a11y/jdcloud-ipq6018-nss/releases/latest')
-		.then(function(r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+		// Status page re-renders on a poll; fetch once per page load.
+		if (!window.__zwrtUpdateCheck)
+			window.__zwrtUpdateCheck = fetch('https://api.github.com/repos/jerome3389-a11y/jdcloud-ipq6018-nss/releases/latest')
+				.then(function(r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+		window.__zwrtUpdateCheck
 		.then(function(rel) {
 			updateCell.innerHTML = '';
 			updateCell.appendChild(E('a', {
