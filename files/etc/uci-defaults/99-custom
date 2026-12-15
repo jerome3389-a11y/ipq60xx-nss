@@ -77,8 +77,8 @@ if grep -q '^DISTRIB_DESCRIPTION=' /etc/openwrt_release 2>/dev/null; then
 	REV=$(grep '^DISTRIB_REVISION=' /etc/openwrt_release 2>/dev/null | cut -d"'" -f2)
 	if [ -n "$REV" ]; then
 		BVER=$(cat /etc/zwrt-version 2>/dev/null)
-	# Display form is the baked version itself: ZWRT-<kernel>-<HW>-<build>[-beta]
-	DISP="$BVER"
+	# Display form: ZWRT <kernel> <build> [beta], e.g. ZWRT 6.18 4 beta
+	DISP=$(echo "$BVER" | sed -E 's/^ZWRT-([0-9.]+)-[A-Z0-9-]+-([0-9]+)(-beta)?$/ZWRT \1 \2\3/; s/-beta$/ beta/')
 	sed -i "s|^DISTRIB_DESCRIPTION='.*'|DISTRIB_DESCRIPTION='${DISP:-ZWRT SNAPSHOT $REV}'|" /etc/openwrt_release
 	else
 		sed -i "s|^DISTRIB_DESCRIPTION='.*'|DISTRIB_DESCRIPTION='ZWRT SNAPSHOT'|" /etc/openwrt_release
