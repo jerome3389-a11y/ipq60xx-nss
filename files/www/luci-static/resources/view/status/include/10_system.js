@@ -1,9 +1,3 @@
-// ZWRT overlay of luci-mod-status 10_system.js (upstream openwrt/luci,
-// modules/luci-mod-status/.../status/include/10_system.js, verified
-// identical to upstream master 2026-12-15). Only change: the Firmware
-// Version text is a link to this project: https://github.com/jerome3389-a11y/ipq60xx-nss.
-// Re-sync this file when the luci feed changes the upstream original.
-
 'use strict';
 'require baseclass';
 'require fs';
@@ -73,7 +67,7 @@ return baseclass.extend({
 			_('Model'),            boardinfo.model,
 			_('Architecture'),     boardinfo.system,
 			_('Target Platform'),  (L.isObject(boardinfo.release) ? boardinfo.release.target : ''),
-			_('Firmware Version'), E('a', { 'href': 'https://github.com/jerome3389-a11y/ipq60xx-nss', 'target': '_blank', 'rel': 'noopener' }, [ (L.isObject(boardinfo.release) ? boardinfo.release.description + ' / ' : '') + (luciversion || '') ]),
+			_('Firmware Version'), (L.isObject(boardinfo.release) ? boardinfo.release.description : ''),
 			_('Kernel Version'),   boardinfo.kernel,
 			_('Local Time'),       datestr,
 			_('Uptime'),           systeminfo.uptime ? '%t'.format(systeminfo.uptime) : null,
