@@ -9,14 +9,19 @@ repo, ow = ".", (sys.argv[1] if len(sys.argv)>1 else "openwrt")
 fails=[]
 def lines(p, sign):
     return [l[1:].strip() for l in open(p,errors="ignore") if l.startswith(sign) and not l.startswith(sign*3)]
+base_patches = glob.glob(f"{ow}/package/**/patches/*.patch", recursive=True)+glob.glob(f"{ow}/target/**/patches*/*.patch", recursive=True)
+base_targets = {}
+for base in base_patches:
+    bt = re.findall(r'^\+\+\+ b/(.+)$', open(base,errors="ignore").read(), re.M)
+    base_targets[base] = set(os.path.basename(t) for t in bt)
 for patch in sorted(glob.glob("patches/*.patch")):
     added, removed = lines(patch,'+'), lines(patch,'-')
     targets = re.findall(r'^\+\+\+ b/(.+)$', open(patch,errors="ignore").read(), re.M)
     # base patches anywhere in tree with same target basename
-    for base in glob.glob(f"{ow}/package/**/patches/*.patch", recursive=True)+glob.glob(f"{ow}/target/**/patches*/*.patch", recursive=True):
+    tnames = set(os.path.basename(t) for t in targets)
+    for base in base_patches:
         if os.path.basename(base)==os.path.basename(patch): continue
-        bt = re.findall(r'^\+\+\+ b/(.+)$', open(base,errors="ignore").read(), re.M)
-        if not set(os.path.basename(t) for t in targets) & set(os.path.basename(t) for t in bt): continue
+        if not tnames & base_targets[base]: continue
         b_added, b_removed = lines(base,'+'), lines(base,'-')
         dup=[a for a in added if len(a.strip())>12 and a in b_added]
         broken=[r for r in removed if len(r.strip())>12 and r in b_removed]
