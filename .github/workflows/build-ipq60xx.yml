@@ -80,7 +80,7 @@ jobs:
           # First step, fails in seconds: referenced files exist,
           # main/test parity, overlay modes, shell/JS/config checks.
           # One PASS/FAIL line per check, table in the step summary.
-          python3 scripts/check-repo.py
+          python3 scripts/check.py repo
 
       - name: Set up environment
         run: |
@@ -241,7 +241,7 @@ jobs:
             # here with its name instead of later at defconfig with a
             # confusing dropped-symbol error.
             if [ -d "feeds/$feed" ]; then
-              ./scripts/feeds install -a -p "$feed" 2>&1 | python3 ../scripts/filter-noise.py
+              ./scripts/feeds install -a -p "$feed" 2>&1 | python3 ../scripts/check.py filter-noise
               echo "FEED_OK $feed" >> "$GITHUB_STEP_SUMMARY"
             else
               echo "::error::Feed $feed missing after update (check feeds.conf pin)" >&2
@@ -352,7 +352,7 @@ jobs:
             sed -i 's/^CONFIG_NSS_FIRMWARE_VERSION_12_5=y$/# CONFIG_NSS_FIRMWARE_VERSION_12_5 is not set/' .config
             sed -i 's/^# CONFIG_NSS_FIRMWARE_VERSION_12_2 is not set$/CONFIG_NSS_FIRMWARE_VERSION_12_2=y/' .config
           fi
-          make defconfig 2>&1 | python3 ../scripts/filter-noise.py
+          make defconfig 2>&1 | python3 ../scripts/check.py filter-noise
           # --- Defconfig guard: EVERY missing symbol reported at once ---
           missing=0
           while IFS= read -r line; do
@@ -394,7 +394,7 @@ jobs:
           # --- Device-packages check (FAIL MODE): fail for every
           # device package of the enabled profile not selected in
           # .config (allowlist in the script for by-design cases) ---
-          python3 ../scripts/check-device-packages.py .config tmp/info/.targetinfo-qualcommax "${{ env.DEVICE }}" || missing=1
+          python3 ../scripts/check.py device-packages .config tmp/info/.targetinfo-qualcommax "${{ env.DEVICE }}" || missing=1
           if [ "$missing" -ne 0 ]; then
             echo "::error::Defconfig guard failed — see the CONFIG DROPPED / TARGET DEFAULT MISSING / NSS DEFAULT MISSING lines above" >&2
             exit 1
@@ -446,7 +446,7 @@ jobs:
           find files -type f 2>/dev/null | head -50
 
       - name: Patch check (before compiling)
-        run: python3 scripts/check-patches.py openwrt
+        run: python3 scripts/check.py patches openwrt
 
       - name: Download sources
         run: |
@@ -469,14 +469,14 @@ jobs:
           # 3-stage fallback: parallel -> single-thread -> verbose.
           # If the parallel build fails, the -j1 retry usually finds
           # the real error; V=s prints it.
-          set -o pipefail; make -j"$(nproc)" 2>&1 | python3 ../scripts/filter-noise.py || make -j1 || make -j1 V=s
+          set -o pipefail; make -j"$(nproc)" 2>&1 | python3 ../scripts/check.py filter-noise || make -j1 || make -j1 V=s
 
       - name: Check space usage
         if: (!cancelled())
         run: df -hT
 
       - name: Artifact check (all problems at once)
-        run: python3 scripts/check-artifact.py openwrt
+        run: python3 scripts/check.py artifact openwrt
 
       - name: Verify wireless stack built
         run: |
@@ -501,7 +501,7 @@ jobs:
           SYSUPGRADE=$(ls bin/targets/qualcommax/ipq60xx/*${{ env.DEVICE }}*-squashfs-sysupgrade.bin)
           echo "FACTORY=$FACTORY" >> "$GITHUB_ENV"
           echo "SYSUPGRADE=$SYSUPGRADE" >> "$GITHUB_ENV"
-          python3 ../scripts/verify-factory-bin.py "$FACTORY" "$SYSUPGRADE"
+          python3 ../scripts/check.py verify "$FACTORY" "$SYSUPGRADE"
 
       - name: Stage artifacts
         run: |
