@@ -24,6 +24,15 @@
 # then. No start here — this runs before network starts.
 /etc/init.d/adblock enable >/dev/null 2>&1
 
+# --- USB printer: enable boot autostart ---
+# p910nd ships with its init script disabled, and the LuCI checkbox
+# only starts it for the current boot — after a reboot it stays off
+# until clicked again. Enable the init script here; the config
+# option stays off by default and the daemon only starts when the
+# checkbox is on and a printer device exists, so this costs nothing
+# when unused.
+/etc/init.d/p910nd enable >/dev/null 2>&1
+
 # --- Timezone ---
 uci set system.@system[0].timezone='CST-8'
 uci set system.@system[0].zonename='Asia/Shanghai'
