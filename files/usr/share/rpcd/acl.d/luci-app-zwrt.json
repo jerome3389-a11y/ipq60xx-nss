@@ -27,6 +27,16 @@
 					"list"
 				],
 				"/sys/class/thermal/*": [
+					"list",
+					"read"
+				],
+				"/sys/class/thermal/*/*": [
+					"read"
+				],
+				"/sys/kernel/debug/qca-nss-drv/stats/*": [
+					"read"
+				],
+				"/sys/kernel/debug/ecm/*/*": [
 					"read"
 				]
 			}
