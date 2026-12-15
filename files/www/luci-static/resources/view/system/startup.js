@@ -11,7 +11,7 @@
 var isReadonlyView = !L.hasViewPermission() || null;
 
 function trimTab() {
-	var status = E('div', [ _('Press Detect to check non-critical services.') ]);
+	var status = E('div', { 'class': 'alert-message' }, [ _('Press Detect to check non-critical services.') ]);
 	var table = E('div');
 
 	function boxes() {
@@ -34,26 +34,34 @@ function trimTab() {
 		fs.exec('/usr/sbin/zwrt-trim', [ 'list' ]).then(function(res) {
 			var rows = (res.stdout || '').trim().split('\n').filter(Boolean).map(function(line) {
 				var p = line.split('|');
-				var unused = p[3] == 'unused';
-				return E('tr', [
-					E('td', [ E('input', { 'type': 'checkbox', 'value': p[0], 'checked': unused ? 'checked' : null }) ]),
-					E('td', [ p[0] ]),
-					E('td', [ p[1] ]),
-					E('td', [ p[2] ]),
-					E('td', [ p[3] ]),
-					E('td', [ p[4] || '' ]),
-					E('td', [
-						E('button', { 'class': 'btn cbi-button-negative', 'click': function() { act('disable', [ p[0] ]); } }, [ _('Disable') ]), ' ',
-						E('button', { 'class': 'btn cbi-button-positive', 'click': function() { act('enable', [ p[0] ]); } }, [ _('Enable') ])
+				var isTheme = p[0].indexOf('theme:') == 0;
+				var enabled = p[1] == 'enabled';
+				return E('tr', { 'class': 'tr' }, [
+					E('td', { 'class': 'td' }, isTheme ? [] : [
+						E('input', { 'type': 'checkbox', 'value': p[0], 'checked': p[3] == 'unused' ? 'checked' : null })
+					]),
+					E('td', { 'class': 'td' }, [ E('strong', [ p[0] ]) ]),
+					E('td', { 'class': 'td nowrap' }, [
+						_(p[3]), E('br'),
+						E('small', [ _('boot'), ': ', _(p[1]), ' · ', _('running'), ': ', _(p[2]) ])
+					]),
+					E('td', { 'class': 'td' }, [ E('small', [ p[4] || '' ]) ]),
+					E('td', { 'class': 'td nowrap cbi-section-actions' }, isTheme ? [] : [
+						E('button', {
+							'class': 'btn cbi-button-' + (enabled ? 'negative' : 'positive'),
+							'click': function() { act(enabled ? 'disable' : 'enable', [ p[0] ]); }
+						}, [ enabled ? _('Disable') : _('Enable') ])
 					])
 				]);
 			});
 			table.innerHTML = '';
 			table.appendChild(E('table', { 'class': 'table' }, [
 				E('tr', { 'class': 'tr table-titles' }, [
-					E('th', [ '' ]), E('th', [ _('Service') ]), E('th', [ _('Boot') ]),
-					E('th', [ _('Running') ]), E('th', [ _('Verdict') ]), E('th', [ _('Reason') ]),
-					E('th', [ _('Action') ])
+					E('th', { 'class': 'th' }, ''),
+					E('th', { 'class': 'th' }, _('Service')),
+					E('th', { 'class': 'th' }, _('Status')),
+					E('th', { 'class': 'th' }, _('Reason')),
+					E('th', { 'class': 'th nowrap cbi-section-actions' }, '')
 				])
 			].concat(rows)));
 			status.textContent = _('Unused services are pre-selected. Adjust the checkboxes freely before applying; critical services are never listed.');
@@ -62,15 +70,16 @@ function trimTab() {
 
 	return E('div', [
 		E('p', [ _('Detect non-critical services that are not in use and disable them. The detected list is editable: change any checkbox, or disable/enable a single service from its row. Re-enable any of them here at any time.') ]),
-		E('p', [ _('How to use: if you do not know which software a feature needs, select all and Enable selected so everything runs. Configure the feature you want and confirm it works, then come back here, Detect again, and Optimize: what the feature actually uses now shows as used, and the rest can be disabled safely.') ]),
-		E('div', [
-			E('button', { 'class': 'btn cbi-button-action', 'click': detect }, [ _('Detect') ]), ' ',
+		E('p', { 'class': 'cbi-section-descr' }, [ _('How to use: if you do not know which software a feature needs, select all and Enable selected so everything runs. Configure the feature you want and confirm it works, then come back here, Detect again, and Optimize: what the feature actually uses now shows as used, and the rest can be disabled safely.') ]),
+		E('div', { 'class': 'cbi-page-actions', 'style': 'text-align:left' }, [
+			E('button', { 'class': 'btn cbi-button-action important', 'click': detect }, [ _('Detect') ]), ' ',
 			E('button', { 'class': 'btn', 'click': function() { boxes().forEach(function(cb) { cb.checked = true; }); } }, [ _('Select all') ]), ' ',
 			E('button', { 'class': 'btn', 'click': function() { boxes().forEach(function(cb) { cb.checked = false; }); } }, [ _('Select none') ]), ' ',
 			E('button', { 'class': 'btn cbi-button-negative', 'click': function() { act('disable', selected()); } }, [ _('Disable selected') ]), ' ',
 			E('button', { 'class': 'btn cbi-button-positive', 'click': function() { act('enable', selected()); } }, [ _('Enable selected') ])
 		]),
-		E('br'), status, E('br'), table
+		status,
+		table
 	]);
 }
 
