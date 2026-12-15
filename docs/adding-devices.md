@@ -66,7 +66,7 @@ IPQ6018，但 SoC 档位、射频、内存、闪存可能不同。动手之前�
 
 ## 第 3 步：往 workflow 矩阵里加一行
 
-两处要改（都在 `.github/workflows/build-jdcloud.yml` 里）：
+两处要改（都在 `.github/workflows/build-ipq60xx.yml` 里）：
 
 1. `workflow_dispatch` 的 `device` 选项里加新 profile 名。
 2. `strategy.matrix.device` 列表里加新 profile 名（注释里有例子）。

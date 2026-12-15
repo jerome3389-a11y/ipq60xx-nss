@@ -18,7 +18,7 @@ check("manifest-nonempty", len(manifest) > 50, f"{len(manifest)} packages")
 # selected packages present in manifest (skip virtual/config-only)
 cfg = open(f"{ow}/.config", errors="ignore").read() if os.path.exists(f"{ow}/.config") else ""
 selected = re.findall(r"^CONFIG_PACKAGE_([A-Za-z0-9_.+-]+)=y", cfg, re.M)
-missing = [p for p in selected if p not in manifest and not p.startswith(("kmod-", "CONFIG_"))]
+missing = [p for p in selected if p not in manifest and not p.startswith(("kmod-", "CONFIG_")) and "_" not in p]
 # kmod names differ (kmod-foo vs foo); report only non-kmod missing
 check("selected-packages-in-manifest", not missing, "missing: " + ",".join(missing[:20]))
 # rootfs

@@ -43,7 +43,7 @@ from datetime import date
 API = "https://api.github.com"
 STATE_PATH = ".github/upstream-state.json"
 TEST_BRANCH = "test"
-BUILD_WORKFLOW = "build-jdcloud.yml"
+BUILD_WORKFLOW = "build-ipq60xx.yml"
 
 BASE = {
     "repo": "laipeng668/immortalwrt",
