@@ -16,7 +16,7 @@
 # Verdict "unused" is conservative. A service configured on but with
 # an untouched config and no connections becomes "optional".
 
-CANDIDATES="aria2 ksmbd minidlna ttyd miniupnpd p910nd adblock sqm homeproxy"
+CANDIDATES="aria2 ksmbd minidlna ttyd miniupnpd p910nd adblock sqm homeproxy sing-box"
 # Critical services are excluded twice: they are not in CANDIDATES,
 # and this denylist refuses them even if named explicitly.
 CRITICAL="network netifd dnsmasq odhcpd firewall firewall4 wpad hostapd dropbear uhttpd rpcd cron sysntpd system procd ubus logd urngd urandom_seed wifi-preset wifi-keep-multicast qca-nss-drv nss irqbalance zram-swap usb-mode boot done fstab gpio_switch led sysctl umount mountd sysfixtime urandom_seed packet_steering switch_leds dsl_control leds"
@@ -102,6 +102,15 @@ check_adblock() {
 check_sqm() {
 	[ "$(cfg sqm.@queue[0].enabled)" = "1" ] && echo "used|queue enabled" || echo "unused|not enabled in config"
 }
+check_sing_box() {
+	if [ "$(cfg homeproxy.config.enabled)" = "1" ]; then
+		echo "used|driven by homeproxy"
+	elif [ "$(cfg sing-box.main.enabled)" = "1" ]; then
+		echo "used|enabled in config"
+	else
+		echo "unused|not enabled in config"
+	fi
+}
 check_homeproxy() {
 	[ "$(cfg homeproxy.config.enabled)" = "1" ] && echo "used|proxy enabled" || echo "unused|not enabled in config"
 }
@@ -122,7 +131,7 @@ proc_of() {
 		p910nd) echo p910nd ;;
 		adblock) echo adblock ;;
 		sqm) echo sqm ;;
-		homeproxy) echo sing-box ;;
+		homeproxy|sing-box) echo sing-box ;;
 	esac
 }
 
@@ -132,7 +141,7 @@ case "$1" in
 			[ -x "/etc/init.d/$name" ] || continue
 			boot=disabled; /etc/init.d/$name enabled 2>/dev/null && boot=enabled
 			running=no; pidof "$(proc_of $name)" >/dev/null 2>&1 && running=yes
-			verdict=$(check_$name)
+			verdict=$(check_$(echo $name | tr - _))
 			v=${verdict%%|*}; reason=${verdict#*|}
 			conf=$(config_of $name)
 			age=$(config_age $conf)
