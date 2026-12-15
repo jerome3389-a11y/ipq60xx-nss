@@ -74,14 +74,28 @@ function zwrtUpdateTab() {
 		E('option', { 'value': 'stable', 'selected': 'selected' }, [ _('Stable') ]),
 		E('option', { 'value': 'beta' }, [ _('Beta') ])
 	]);
-	var status = E('div', [ _('Press Check for updates.') ]);
+	var currentEl = E('span', [ _('unknown') ]);
+	var latestEl = E('span', [ '—' ]);
+	var status = E('div', { 'class': 'alert-message' }, [ _('Press Check for updates.') ]);
+	var notes = E('div');
 	var current = null;
-	fs.read('/etc/zwrt-version').then(function(v) { current = v.trim(); }).catch(function() {});
+	fs.read('/etc/zwrt-version').then(function(v) {
+		current = v.trim();
+		currentEl.textContent = current;
+	}).catch(function() {});
 	var asset = null;
 	var BOARD_LABEL = { 'cr8806': 'm79a', 'cr8808': 'm81', 'cr8809': 'm81' };
 
+	function row(title, field) {
+		return E('div', { 'class': 'cbi-value' }, [
+			E('label', { 'class': 'cbi-value-title' }, [ title ]),
+			E('div', { 'class': 'cbi-value-field' }, [ field ])
+		]);
+	}
+
 	function check() {
 		status.textContent = _('Checking for updates...');
+		notes.innerHTML = '';
 		asset = null;
 		var url = channel.value == 'beta'
 			? 'https://api.github.com/repos/' + ZWRT_REPO + '/releases?per_page=10'
@@ -96,15 +110,19 @@ function zwrtUpdateTab() {
 				asset = (rel.assets || []).filter(function(a) {
 					return a.name.indexOf('sysupgrade') >= 0 && a.name.toLowerCase().indexOf(label) >= 0;
 				})[0] || null;
-				status.innerHTML = '';
+				latestEl.innerHTML = '';
+				latestEl.appendChild(E('a', { 'href': rel.html_url, 'target': '_blank', 'rel': 'noopener' }, [ rel.tag_name ]));
 				var curTag = current ? current.replace(/-(RE-SS-01|RE-CS-02|M79A|M81|AX3600)-/, '-') : null;
 				var same = curTag && curTag == rel.tag_name;
-				status.appendChild(E('p', [ _('Current version'), ': ', current || _('unknown') ]));
-				status.appendChild(E('p', [ _('Latest version'), ': ', E('a', { 'href': rel.html_url, 'target': '_blank', 'rel': 'noopener' }, [ rel.tag_name ]) ]));
-				status.appendChild(E('p', [ same ? '当前已经是最新版' : _('A new version is available.') ]));
 				if (same) asset = null;
-				if (rel.body) status.appendChild(E('pre', { 'style': 'white-space:pre-wrap' }, [ rel.body ]));
-				status.appendChild(E('p', [ asset ? asset.name : _('No matching image for this device.') ]));
+				status.textContent = same ? '当前已经是最新版'
+					: asset ? _('A new version is available.') + ' ' + asset.name
+					: _('No matching image for this device.');
+				if (rel.body)
+					notes.appendChild(E('details', [
+						E('summary', [ _('Release notes') ]),
+						E('pre', { 'style': 'white-space:pre-wrap' }, [ rel.body ])
+					]));
 			});
 		}).catch(function() { status.textContent = _('Update check failed.'); });
 	}
@@ -131,11 +149,16 @@ function zwrtUpdateTab() {
 	}
 
 	return E('div', [
-		E('p', [ _('Channel'), ' ', channel, ' ',
+		E('p', [ _('Check the ZWRT release channel for a newer firmware and flash it in place. Settings are kept.') ]),
+		row(_('Channel'), channel),
+		row(_('Current version'), currentEl),
+		row(_('Latest version'), latestEl),
+		E('div', { 'class': 'cbi-page-actions', 'style': 'text-align:left' }, [
 			E('button', { 'class': 'btn cbi-button-action', 'click': check }, [ _('Check for updates') ]), ' ',
 			E('button', { 'class': 'btn cbi-button-action important', 'click': update }, [ _('Update now') ])
 		]),
-		status
+		status,
+		notes
 	]);
 }
 
