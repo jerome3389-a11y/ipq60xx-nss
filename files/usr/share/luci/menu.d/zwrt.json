@@ -24,18 +24,5 @@
 				"luci-app-zwrt"
 			]
 		}
-	},
-	"admin/system/startup/trim": {
-		"title": "Service Trim",
-		"order": 10,
-		"action": {
-			"type": "view",
-			"path": "zwrt/trim"
-		},
-		"depends": {
-			"acl": [
-				"luci-app-zwrt"
-			]
-		}
 	}
 }
