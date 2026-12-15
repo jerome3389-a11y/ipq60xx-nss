@@ -46,25 +46,6 @@ return view.extend({
 		};
 
 
-		var updateBox = E('div', { 'class': 'cbi-section' }, [
-			E('h3', {}, _('Firmware updates')),
-			E('p', {}, _('Checking for updates...'))
-		]);
-		fetch('https://api.github.com/repos/jerome3389-a11y/jdcloud-ipq6018-nss/releases/latest')
-		.then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
-		.then(function(rel){
-			updateBox.innerHTML = '';
-			updateBox.appendChild(E('h3', {}, _('Firmware updates')));
-			updateBox.appendChild(E('p', {}, _('Latest stable: ') + rel.tag_name));
-			var pre = E('pre', { 'style': 'white-space:pre-wrap' }, rel.body || '');
-			updateBox.appendChild(pre);
-			updateBox.appendChild(E('p', {}, E('a', {'href': rel.html_url, 'target':'_blank', 'rel':'noopener noreferrer'}, _('View release'))));
-		}).catch(function(){
-			updateBox.innerHTML = '';
-			updateBox.appendChild(E('h3', {}, _('Firmware updates')));
-			updateBox.appendChild(E('p', {}, _('Update check failed.')));
-		});
-
 		m.render().then(function(formEl){
 			var host = document.getElementById('zwrt-usb-form');
 			if (host) host.appendChild(formEl);
@@ -77,7 +58,6 @@ return view.extend({
 			E('div', { 'class': 'cbi-section' }, [
 				E('table', { 'class': 'table' }, rows)
 			]),
-			updateBox,
 			E('div', { 'id': 'zwrt-usb-form' })
 		]);
 	},

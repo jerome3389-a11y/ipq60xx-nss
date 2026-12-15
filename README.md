@@ -6,7 +6,7 @@ JDCloud（RE-SS-01 / RE-CS-02）的 OpenWrt 固件，Qualcomm NSS 硬件加速�
 
 介绍、特性、下载：[zwrt.us.ci](https://zwrt.us.ci) · [Releases 下载](https://github.com/jerome3389-a11y/jdcloud-ipq6018-nss/releases)
 
-> 状态：最新正式版 #11（6.12-12.5-11-1，2026-12-08 发布）。只构建验证，未真机验证。
+> 状态：RE-SS-01 已真机刷机测试（6.18 beta，2026-12-15）；RE-CS-02 未真机验证。
 >
 > 上游：[laipeng668/immortalwrt](https://github.com/laipeng668/immortalwrt)
 

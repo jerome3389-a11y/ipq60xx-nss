@@ -4,10 +4,10 @@
 Weekly check. The beta is just a beta: it always takes the latest
 upstream and builds. No path filtering, no manual review gate.
 
-- Base tree: kuncy7/openwrt-nss-edma (branch c3po-tag-8021q).
+- Base tree: laipeng668/immortalwrt (branch openwrt-25.12).
   Pin is the build workflow's base_ref input.
-- NSS feed: kuncy7/nss-packages (branch ipq50xx-rebase).
-  Pin is the ^sha in feeds.conf (feed `nss`).
+- NSS feed: laipeng668/nss-packages (branch NSS-12.5-K6.x).
+  Pin is the ^sha in feeds.conf (feed `nss_packages`).
 
 When either HEAD has moved since the last check:
   1. Fast-forward the `test` branch to main (so the beta builds from

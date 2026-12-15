@@ -6,17 +6,6 @@
 # Argon theme, qca-nss-drv. No DNS hijack, no dnsmasq tuning, no
 # static wireless, no baked-in network config.
 
-# --- TCP BBR as the default congestion control ---
-grep -q '^net.ipv4.tcp_congestion_control=bbr$' /etc/sysctl.conf 2>/dev/null || \
-  echo 'net.ipv4.tcp_congestion_control=bbr' >> /etc/sysctl.conf
-sysctl -w net.ipv4.tcp_congestion_control=bbr >/dev/null 2>&1
-
-# --- Argon as the default LuCI theme ---
-# Both Argon and Bootstrap are installed; Bootstrap is OpenWrt's
-# fallback default, so set Argon explicitly (reversible in LuCI).
-uci set luci.main.mediaurlbase='/luci-static/argon'
-uci commit luci
-
 # --- Enable QCA NSS DRV by default ---
 # The qca-nss-drv init script (START=94) pins NSS IRQ affinity and
 # enables NSS RPS. Enable it on first boot so NSS runs with the IRQ /
@@ -27,6 +16,32 @@ uci commit luci
 # run at START=94 on every boot from here on).
 /etc/init.d/qca-nss-drv enable >/dev/null 2>&1
 /etc/init.d/qca-nss-drv start >/dev/null 2>&1
+
+# --- Adblock: make sure the service is enabled ---
+# The feeds and adb_enabled='1' live in files/etc/config/adblock. The
+# service is enabled by default, so this is belt and braces: it starts
+# at its own boot order, after the network is up, and fetches the lists
+# then. No start here — this runs before network starts.
+/etc/init.d/adblock enable >/dev/null 2>&1
+
+# --- Timezone ---
+uci set system.@system[0].timezone='CST-8'
+uci set system.@system[0].zonename='Asia/Shanghai'
+# 24-hour clock in LuCI (Time Format, below the timezone setting):
+# clock_hourcycle 'h23' ('' = Default, 'h12' = 12-hour, 'h23' = 24-hour).
+uci set system.@system[0].clock_hourcycle='h23'
+uci commit system
+
+# --- LuCI HTTP only (no HTTPS) ---
+# uhttpd listens on 80 + 443 by default (self-signed cert, browser
+# warning on every login). This firmware does not need HTTPS for LuCI:
+# LAN is trusted, router is not exposed to WAN. Delete the HTTPS
+# listeners so uhttpd only serves HTTP. The TLS library itself stays
+# (opkg/adblock/wget need it for HTTPS downloads); only the LuCI
+# HTTPS listener is removed. uhttpd reads the config when it starts,
+# after uci-defaults, so this takes effect on first boot.
+uci delete uhttpd.main.listen_https 2>/dev/null
+uci commit uhttpd
 
 # --- Hostname: ZWRT ---
 # The base tree's config_generate defaults the hostname to
