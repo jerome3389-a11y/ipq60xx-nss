@@ -93,29 +93,6 @@ return baseclass.extend({
 			]));
 		}
 
-		// ZWRT: firmware update check in the System section (latest
-		// stable release of this project, with its release notes).
-		var updateCell = E('td', { 'class': 'td left' }, [ _('Checking for updates...') ]);
-		table.appendChild(E('tr', { 'class': 'tr' }, [
-			E('td', { 'class': 'td left', 'width': '33%' }, [ _('Firmware Update') ]),
-			updateCell
-		]));
-		// Status page re-renders on a poll; fetch once per page load.
-		if (!window.__zwrtUpdateCheck)
-			window.__zwrtUpdateCheck = fetch('https://api.github.com/repos/jerome3389-a11y/ipq60xx-nss/releases/latest')
-				.then(function(r) { if (!r.ok) throw new Error(r.status); return r.json(); });
-		window.__zwrtUpdateCheck
-		.then(function(rel) {
-			updateCell.innerHTML = '';
-			updateCell.appendChild(E('a', {
-				'href': rel.html_url, 'target': '_blank', 'rel': 'noopener'
-			}, [ _('Latest stable: ') + rel.tag_name ]));
-			if (rel.body)
-				updateCell.appendChild(E('pre', { 'style': 'white-space:pre-wrap' }, [ rel.body ]));
-		}).catch(function() {
-			updateCell.textContent = _('Update check failed.');
-		});
-
 		return table;
 	}
 });
