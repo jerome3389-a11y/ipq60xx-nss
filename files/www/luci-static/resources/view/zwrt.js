@@ -45,6 +45,26 @@ return view.extend({
 			});
 		};
 
+
+		var updateBox = E('div', { 'class': 'cbi-section' }, [
+			E('h3', {}, _('Firmware updates')),
+			E('p', {}, _('Checking for updates...'))
+		]);
+		fetch('https://api.github.com/repos/jerome3389-a11y/jdcloud-ipq6018-nss/releases/latest')
+		.then(function(r){ return r.json(); })
+		.then(function(rel){
+			updateBox.innerHTML = '';
+			updateBox.appendChild(E('h3', {}, _('Firmware updates')));
+			updateBox.appendChild(E('p', {}, _('Latest stable: ') + rel.tag_name));
+			var pre = E('pre', { 'style': 'white-space:pre-wrap' }, rel.body || '');
+			updateBox.appendChild(pre);
+			updateBox.appendChild(E('p', {}, E('a', {'href': rel.html_url, 'target':'_blank', 'rel':'noopener noreferrer'}, _('View release'))));
+		}).catch(function(){
+			updateBox.innerHTML = '';
+			updateBox.appendChild(E('h3', {}, _('Firmware updates')));
+			updateBox.appendChild(E('p', {}, _('Update check failed.')));
+		});
+
 		return E('div', { 'class': 'cbi-map' }, [
 			E('h2', {}, _('ZWRT')),
 			E('div', { 'class': 'cbi-map-descr' },
@@ -52,6 +72,7 @@ return view.extend({
 			E('div', { 'class': 'cbi-section' }, [
 				E('table', { 'class': 'table' }, rows)
 			]),
+			updateBox,
 			m.render()
 		]);
 	},
