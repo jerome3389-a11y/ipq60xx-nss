@@ -16,7 +16,7 @@ Checks (the failure classes that have actually broken these builds):
   sysctl     diy.sh does not write sysctl (overlay file overwrites it)
 """
 import os, re, subprocess, sys
-WORKFLOW = ".github/workflows/build-jdcloud.yml"
+WORKFLOW = ".github/workflows/build-ipq60xx.yml"
 FACTORY_SUFFIX = "squashfs-factory.bin"      # e.g. squashfs-factory.ubi
 REQUIRE_INITRAMFS = False
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
