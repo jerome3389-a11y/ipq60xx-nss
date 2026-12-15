@@ -161,19 +161,23 @@ case "$1" in
 			boot=disabled; $init enabled 2>/dev/null && boot=enabled
 			conf=$(config_of $name)
 			age=$(config_age $conf)
-			if config_untouched $conf && [ "$boot" = "enabled" ]; then
-				v=optional; reason="not a known service; config never modified since flashing"
-			elif [ "$boot" = "disabled" ]; then
-				v=unused; reason="not a known service; already disabled"
+			running=no
+			ubus call service list "{\"name\":\"$name\"}" 2>/dev/null | grep -q '"running": true' && running=yes
+			if [ "$running" = "yes" ] && ! config_untouched $conf; then
+				v=used; reason="running and config modified"
+			elif [ "$boot" = "disabled" ] && [ "$running" = "no" ]; then
+				v=unused; reason="already disabled and not running"
+			elif config_untouched $conf; then
+				v=optional; reason="config never modified since flashing"
 			else
-				v=optional; reason="not a known service; check before disabling"
+				v=optional; reason="check before disabling"
 			fi
 			if [ "$age" -ge 0 ]; then
 				reason="$reason; config modified $((age / 86400))d ago"
 			else
 				reason="$reason; no config file"
 			fi
-			echo "$name|$boot|unknown|$v|[$(origin_of /etc/init.d/$name)] $reason"
+			echo "$name|$boot|$running|$v|[$(origin_of /etc/init.d/$name)] $reason"
 		done
 		# Installed LuCI themes other than the selected one.
 		active=$(cfg luci.main.mediaurlbase)
