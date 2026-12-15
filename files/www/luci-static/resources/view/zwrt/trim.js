@@ -59,6 +59,7 @@ return view.extend({
 		return E('div', [
 			E('h2', [ _('Service Trim') ]),
 			E('p', [ _('Detect non-critical services that are not in use and disable them. The detected list is editable: change any checkbox, or disable/enable a single service from its row. Re-enable any of them here at any time.') ]),
+			E('p', [ _('How to use: if you do not know which software a feature needs, select all and Enable selected so everything runs. Configure the feature you want and confirm it works, then come back here, Detect again, and Optimize: what the feature actually uses now shows as used, and the rest can be disabled safely.') ]),
 			E('div', [
 				E('button', { 'class': 'btn cbi-button-action', 'click': detect }, [ _('Detect') ]), ' ',
 				E('button', { 'class': 'btn', 'click': function() { boxes().forEach(function(cb) { cb.checked = true; }); } }, [ _('Select all') ]), ' ',
