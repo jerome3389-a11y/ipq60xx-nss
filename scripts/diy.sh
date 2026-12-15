@@ -13,8 +13,8 @@
 #      packages feed lags, so resolve the latest release on every
 #      build and rewrite the feed package's PKG_VERSION + PKG_HASH
 #      in place; recorded in third-party-sources.txt.
-#   5. Fork sysctl tunings (min_free_kbytes / swappiness /
-#      netdev_max_backlog / printk) on the tree's sysctl.conf.
+#   5. Sysctl tunings: NOT here — files/etc/sysctl.conf overlay
+#      (it replaces the base-files file; see section 5).
 #   6. Fork rc.local additions (LRU_GEN enable + noatime remount).
 #
 # Standing rule (user decision 2026-11-06): ALL plugins and
