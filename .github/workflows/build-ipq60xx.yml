@@ -699,11 +699,7 @@ jobs:
           VERSION=""
           for f in release-files/*factory.bin; do
             b="$(basename "$f")"
-            case "$b" in
-              RE-SS-01-*) v="${b#RE-SS-01-}" ;;
-              RE-CS-02-*) v="${b#RE-CS-02-}" ;;
-              *) v="$b" ;;
-            esac
+            v="$(echo "$b" | sed -E 's/^(ZWRT-[0-9.]+)-[A-Z0-9-]+-([0-9]+(-beta)?)-.*/\1-\2/')"
             v="${v%-factory.bin}"
             if [ -z "$VERSION" ]; then
               VERSION="$v"
@@ -716,11 +712,7 @@ jobs:
           # Every sysupgrade.bin must carry the same version.
           for f in release-files/*sysupgrade.bin; do
             b="$(basename "$f")"
-            case "$b" in
-              RE-SS-01-*) v="${b#RE-SS-01-}" ;;
-              RE-CS-02-*) v="${b#RE-CS-02-}" ;;
-              *) v="$b" ;;
-            esac
+            v="$(echo "$b" | sed -E 's/^(ZWRT-[0-9.]+)-[A-Z0-9-]+-([0-9]+(-beta)?)-.*/\1-\2/')"
             v="${v%-sysupgrade.bin}"
             [ "$VERSION" = "$v" ] || { echo "::error::sysupgrade version mismatch: $VERSION vs $v" >&2; exit 1; }
           done
