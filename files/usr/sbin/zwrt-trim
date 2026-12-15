@@ -1,0 +1,98 @@
+#!/bin/sh
+# ZWRT service trim: detect non-critical services that are not in use
+# and disable/enable them on request. Critical services (network,
+# DNS, firewall, WiFi, LuCI) are never listed.
+#
+# Usage:
+#   zwrt-trim list            -> name|boot|running|verdict|reason
+#   zwrt-trim disable <name>...  stop + remove boot autostart
+#   zwrt-trim enable  <name>...  add boot autostart + start
+#
+# Verdict "unused" is conservative: only when the service is not
+# configured for use (config option off / nothing configured / no
+# device present). Anything configured counts as used.
+
+# name:init-script:process:check-function
+CANDIDATES="aria2 ksmbd minidlna ttyd miniupnpd p910nd adblock sqm homeproxy"
+
+cfg() { uci -q get "$1" 2>/dev/null; }
+
+check_aria2() {
+	[ "$(cfg aria2.main.enabled)" = "1" ] && echo "used|download enabled in config" || echo "unused|not enabled in config"
+}
+check_ksmbd() {
+	uci -q show ksmbd 2>/dev/null | grep -q '=share' && echo "used|share configured" || echo "unused|no share configured"
+}
+check_minidlna() {
+	[ "$(cfg minidlna.config.enabled)" = "1" ] && echo "used|enabled in config" || echo "unused|not enabled in config"
+}
+check_ttyd() {
+	echo "optional|web terminal, only needed for browser shell access"
+}
+check_miniupnpd() {
+	[ "$(cfg upnpd.config.enabled)" = "1" ] && echo "optional|UPnP enabled; useless behind carrier CGNAT" || echo "unused|not enabled in config"
+}
+check_p910nd() {
+	if [ "$(cfg p910nd.@p910nd[0].enabled)" != "1" ]; then
+		echo "unused|not enabled in config"
+	elif ! ls /dev/usb/lp* >/dev/null 2>&1; then
+		echo "unused|no USB printer connected"
+	else
+		echo "used|printer connected and enabled"
+	fi
+}
+check_adblock() {
+	[ "$(cfg adblock.global.adb_enabled)" = "1" ] && echo "used|ad blocking enabled" || echo "unused|not enabled in config"
+}
+check_sqm() {
+	[ "$(cfg sqm.@queue[0].enabled)" = "1" ] && echo "used|queue enabled" || echo "unused|not enabled in config"
+}
+check_homeproxy() {
+	[ "$(cfg homeproxy.config.enabled)" = "1" ] && echo "used|proxy enabled" || echo "unused|not enabled in config"
+}
+
+proc_of() {
+	case "$1" in
+		aria2) echo aria2c ;;
+		ksmbd) echo ksmbd.mountd ;;
+		minidlna) echo minidlnad ;;
+		ttyd) echo ttyd ;;
+		miniupnpd) echo miniupnpd ;;
+		p910nd) echo p910nd ;;
+		adblock) echo adblock ;;
+		sqm) echo sqm ;;
+		homeproxy) echo sing-box ;;
+	esac
+}
+
+case "$1" in
+	list)
+		for name in $CANDIDATES; do
+			[ -x "/etc/init.d/$name" ] || continue
+			boot=disabled; /etc/init.d/$name enabled 2>/dev/null && boot=enabled
+			running=no; pidof "$(proc_of $name)" >/dev/null 2>&1 && running=yes
+			verdict=$(check_$name)
+			echo "$name|$boot|$running|$verdict"
+		done
+		;;
+	disable|enable)
+		action="$1"; shift
+		for name in "$@"; do
+			case " $CANDIDATES " in *" $name "*) ;; *) echo "$name|refused|not a trimmable service"; continue ;; esac
+			[ -x "/etc/init.d/$name" ] || { echo "$name|missing|no init script"; continue; }
+			if [ "$action" = "disable" ]; then
+				/etc/init.d/$name stop >/dev/null 2>&1
+				/etc/init.d/$name disable >/dev/null 2>&1
+			else
+				/etc/init.d/$name enable >/dev/null 2>&1
+				/etc/init.d/$name start >/dev/null 2>&1
+			fi
+			boot=disabled; /etc/init.d/$name enabled 2>/dev/null && boot=enabled
+			echo "$name|ok|$boot"
+		done
+		;;
+	*)
+		echo "usage: $0 list|disable <name>...|enable <name>..." >&2
+		exit 1
+		;;
+esac
