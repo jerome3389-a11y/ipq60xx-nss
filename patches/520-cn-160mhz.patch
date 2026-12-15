@@ -1,9 +1,0 @@
---- a/db.txt
-+++ b/db.txt
-@@ -471,5 +471,4 @@ country CN: DFS-FCC
- 	(2400 - 2483.5 @ 40), (20)
--	(5150 - 5250 @ 80), (23), NO-OUTDOOR, AUTO-BW
--	(5250 - 5350 @ 80), (20), NO-OUTDOOR, DFS, AUTO-BW
-+	(5150 - 5350 @ 160), (23), NO-OUTDOOR, DFS, AUTO-BW
- 	(5725 - 5850 @ 80), (33)
- 	# 60 GHz band channels 1,4: 28dBm, channels 2,3: 44dBm

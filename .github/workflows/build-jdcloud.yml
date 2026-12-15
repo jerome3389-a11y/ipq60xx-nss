@@ -254,16 +254,6 @@ jobs:
           cp patches/999-zwrt-dwc3-usb-speed.patch "$KPATCH_DIR/"
           ls -l "$KPATCH_DIR"/999-zwrt-dwc3-usb-speed.patch
 
-      - name: Patch wireless-regdb for CN 160 MHz
-        run: |
-          set -Eeuo pipefail
-          cd openwrt
-          PATCH_DIR="package/firmware/wireless-regdb/patches"
-          test -d "$PATCH_DIR" || { echo "::error:: $PATCH_DIR not found"; exit 1; }
-          test -f ../patches/520-cn-160mhz.patch || { echo "::error:: repo patches/520-cn-160mhz.patch not found"; exit 1; }
-          cp ../patches/520-cn-160mhz.patch "$PATCH_DIR/"
-          echo "=== CN 160MHz REGDB PATCH INSTALLED ==="
-          ls -l "$PATCH_DIR/520-cn-160mhz.patch"
 
       - name: Patch wifi-scripts PTK rekey workaround
         run: |
