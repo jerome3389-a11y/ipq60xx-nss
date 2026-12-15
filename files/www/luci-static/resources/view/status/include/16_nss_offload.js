@@ -28,13 +28,9 @@ document.head.append(E('style', { 'type': 'text/css' }, [ `
 ` ]));
 
 function pills(pairs) {
-	var nodes = [];
-	pairs.forEach(function(p) {
-		if (p[0] != null)
-			nodes.push(E('span', {}, [ p[0] ]));
-		nodes.push(E('span', { 'class': 'v' }, [ p[1] ]));
-	});
-	return E('div', { 'class': 'nss-pills' }, nodes);
+	return pairs.map(function(p) {
+		return (p[0] != null ? p[0] + ' ' : '') + p[1];
+	}).join('  ');
 }
 
 // "Core N:" then a "Min Avg Max" header and a "1% 3% 4%" line, per core.
