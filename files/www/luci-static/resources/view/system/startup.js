@@ -3,8 +3,8 @@
 'require rpc';
 'require fs';
 'require ui';
-var ZWRT_ZH = {"Service Trim": "服务精简", "Detect": "检测", "Detecting...": "正在检测...", "Detection failed.": "检测失败。", "Disable selected": "禁用所选", "Enable selected": "启用所选", "Press Detect to check non-critical services.": "点击检测，检查未使用的非关键服务。", "Reason": "原因", "Select all": "全选", "Select none": "全不选", "Working...": "处理中...", "Nothing selected.": "未选择任何服务。", "Failed.": "失败。", "Detect non-critical services that are not in use and disable them. The detected list is editable: change any checkbox, or disable/enable a single service from its row. Re-enable any of them here at any time.": "检测未使用的非关键服务并禁用。列表可编辑：可改勾选，也可逐行禁用/启用，随时可在此重新启用。", "How to use: if you do not know which software a feature needs, select all and Enable selected so everything runs. Configure the feature you want and confirm it works, then come back here, Detect again, and Optimize: what the feature actually uses now shows as used, and the rest can be disabled safely.": "用法：不知道某功能需要什么软件时，先全选并启用所选让一切运行；配置好要用的功能并确认可用后，回来重新检测再优化：功能实际用到的会显示为使用中，其余可安全禁用。", "Unused services are pre-selected. Adjust the checkboxes freely before applying; critical services are never listed.": "未使用的服务已预选。应用前可自由调整勾选；关键服务永不列出。"};
-function T(s) { return (L.env && L.env.lang && L.env.lang.indexOf('zh') == 0 && ZWRT_ZH[s]) ? ZWRT_ZH[s] : _(s); }
+var ZWRT_ZH = {"Service Trim": "服务精简", "Detect": "检测", "Detecting...": "正在检测...", "Detection failed.": "检测失败。", "Disable selected": "禁用所选", "Enable selected": "启用所选", "Press Detect to check non-critical services.": "点击检测，检查未使用的非关键服务。", "Reason": "原因", "Select all": "全选", "Select none": "全不选", "Working...": "处理中...", "Nothing selected.": "未选择任何服务。", "Failed.": "失败。", "unused": "未使用", "used": "使用中", "boot": "开机", "running": "运行", "enabled": "已启用", "disabled": "已禁用", "yes": "是", "no": "否", "Detect non-critical services that are not in use and disable them. The detected list is editable: change any checkbox, or disable/enable a single service from its row. Re-enable any of them here at any time.": "检测未使用的非关键服务并禁用。列表可编辑：可改勾选，也可逐行禁用/启用，随时可在此重新启用。", "How to use: if you do not know which software a feature needs, select all and Enable selected so everything runs. Configure the feature you want and confirm it works, then come back here, Detect again, and Optimize: what the feature actually uses now shows as used, and the rest can be disabled safely.": "用法：不知道某功能需要什么软件时，先全选并启用所选让一切运行；配置好要用的功能并确认可用后，回来重新检测再优化：功能实际用到的会显示为使用中，其余可安全禁用。", "Unused services are pre-selected. Adjust the checkboxes freely before applying; critical services are never listed.": "未使用的服务已预选。应用前可自由调整勾选；关键服务永不列出。"};
+function T(s) { return (((L.env && L.env.lang) || document.documentElement.lang || '').indexOf('zh') == 0 && ZWRT_ZH[s]) ? ZWRT_ZH[s] : _(s); }
 
 // ZWRT overlay of luci-mod-system startup.js: upstream Initscripts and
 // Local Startup tabs unchanged, plus a Service Trim tab (zwrt-trim).
@@ -44,8 +44,8 @@ function trimTab() {
 					]),
 					E('td', { 'class': 'td' }, [ E('strong', [ p[0] ]) ]),
 					E('td', { 'class': 'td nowrap' }, [
-						_(p[3]), E('br'),
-						E('small', [ _('boot'), ': ', _(p[1]), ' · ', _('running'), ': ', _(p[2]) ])
+						T(p[3]), E('br'),
+						E('small', [ T('boot'), ': ', T(p[1]), ' · ', T('running'), ': ', T(p[2]) ])
 					]),
 					E('td', { 'class': 'td' }, [ E('small', [ p[4] || '' ]) ]),
 					E('td', { 'class': 'td nowrap cbi-section-actions' }, isTheme ? [] : [

@@ -68,6 +68,8 @@ uci commit uhttpd
 # hostname. Set it here, on first boot / after a reset, when the
 # system config has just been generated. A kept config on sysupgrade
 # keeps the user's hostname: this file does not run again then.
+uci set dhcp.@dnsmasq[0].dns_redirect='0'
+uci commit dhcp
 uci set system.@system[0].hostname='ZWRT'
 uci commit system
 echo ZWRT > /proc/sys/kernel/hostname 2>/dev/null
@@ -126,7 +128,7 @@ wifi_preset() {
 		_band=$(uci -q get "wireless.radio$_n.band")
 		if [ "$_band" = '5g' ]; then
 			uci set "wireless.radio$_n.country=CN"
-			uci set "wireless.radio$_n.channel=36"
+			[ "$_ht5" = 'HE160' ] && uci set "wireless.radio$_n.channel=36" || uci set "wireless.radio$_n.channel=auto"
 			uci set "wireless.radio$_n.htmode=$_ht5"
 			uci set "wireless.default_radio$_n.ssid=ZWRT_5G"
 		else

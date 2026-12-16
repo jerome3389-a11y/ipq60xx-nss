@@ -88,7 +88,8 @@ return baseclass.extend({
 			L.resolveDefault(fs.read(LOAD), null),
 			L.resolveDefault(fs.read(ECM4), null),
 			L.resolveDefault(fs.read(ECM6), null),
-			readThermal()
+			readThermal(),
+			L.resolveDefault(fs.read('/proc/stat'), null)
 		]);
 	},
 
@@ -100,6 +101,14 @@ return baseclass.extend({
 			return null;
 
 		var rows = [];
+		var cpu = null;
+		if (data[4]) {
+			var f = data[4].split('\n')[0].split(/\s+/).slice(1).map(Number);
+			var idle = f[3] + f[4], total = f.reduce(function(a, b) { return a + b; }, 0);
+			if (this._cpu) cpu = Math.round(100 * (1 - (idle - this._cpu[0]) / (total - this._cpu[1]))) + '%';
+			this._cpu = [idle, total];
+		}
+		if (cpu) rows.push([ _('CPU usage'), cpu ]);
 
 		cores.forEach(function(c) {
 			rows.push([ cores.length > 1 ? _('NSS core %s load').format(c.core) : _('NSS core load'),

@@ -71,7 +71,7 @@ const mapdata = { actions: {}, config: {}, update: {} };
 
 
 var ZWRT_ZH = {"Stable": "正式版", "Beta": "测试版", "unknown": "未知", "Press Check for updates.": "点击检查更新。", "Checking for updates...": "正在检查更新...", "No release found.": "未找到发布版。", "A new version is available.": "有新版本可用。", "No matching image for this device.": "没有适合本设备的镜像。", "Release notes": "发布说明", "Check for updates first.": "请先检查更新。", "Firmware Update": "固件更新", "Download and flash %s? The device will reboot.": "下载并刷入 %s？设备将重启。", "Cancel": "取消", "Downloading...": "正在下载...", "Flashing, do not power off...": "正在刷机，请勿断电...", "Update failed.": "更新失败。", "Update now": "立即更新", "Check the ZWRT release channel for a newer firmware and flash it in place. Settings are kept.": "检查 ZWRT 发布通道的新固件并直接刷入，保留设置。", "Channel": "通道", "Current version": "当前版本", "Latest version": "最新版本", "Check for updates": "检查更新", "Update check failed.": "检查更新失败。"};
-function T(s) { return (L.env && L.env.lang && L.env.lang.indexOf('zh') == 0 && ZWRT_ZH[s]) ? ZWRT_ZH[s] : _(s); }
+function T(s) { return (((L.env && L.env.lang) || document.documentElement.lang || '').indexOf('zh') == 0 && ZWRT_ZH[s]) ? ZWRT_ZH[s] : _(s); }
 function zwrtUpdateTab() {
 	var channel = E('select', { 'class': 'cbi-input-select' }, [
 		E('option', { 'value': 'stable', 'selected': 'selected' }, [ T('Stable') ]),
@@ -118,7 +118,7 @@ function zwrtUpdateTab() {
 				var curTag = current ? current.replace(/-(RE-SS-01|RE-CS-02|M79A|M81|AX3600)-/, '-') : null;
 				var same = curTag && curTag == rel.tag_name;
 				if (same) asset = null;
-				status.textContent = same ? ((L.env && L.env.lang && L.env.lang.indexOf('zh') == 0) ? '当前已经是最新版' : 'Already up to date')
+				status.textContent = same ? ((((L.env && L.env.lang) || document.documentElement.lang || '').indexOf('zh') == 0) ? '当前已经是最新版' : 'Already up to date')
 					: asset ? T('A new version is available.') + ' ' + asset.name
 					: T('No matching image for this device.');
 				if (rel.body)
