@@ -48,3 +48,15 @@ JDCloud/京东云 AX1800 亚瑟（RE-SS-01）/ AX6600 雅典娜（RE-CS-02）的
 - 内核 flow offloading 必须关，否则 NSS 加速失效
 - NSS 固件 12.5 不支持 Mesh 硬件加速（只有 11.4 支持）
 - NSS 固件是专有二进制 blob；caldata 来自设备自己的 ART 分区
+
+## 已知日志信息（无害，上游产生）
+
+以下日志来自上游内核、驱动或服务本身，不影响功能，本项目不做修改：
+
+- `hostapd: rmdir[ctrl_interface=/var/run/hostapd]: Permission denied`：netifd 建目录、hostapd 降权后删不掉，WiFi 不受影响
+- `procd: Got unexpected signal 1`：SIGHUP 重载信号，正常机制
+- USB phy `supply ... not found, using dummy regulator`：上游 DTS 不声明供电，驱动用虚拟稳压器，USB 正常
+- `gpio_button_hotplug: loading out-of-tree module taints kernel`、`nat46: module loaded`、`qca-ssdk ... INFO`：模块加载信息
+- `ath11k: htt event 48 not handled`：驱动未处理的事件通知
+- `overlayfs: null uuid detected`、`check access for rdinit=/init failed`：squashfs/initramfs 启动常规
+- `odhcpd: no public prefix on lan ... ra_lifetime to 0`：运营商未下发 IPv6 前缀（CGNAT）时的正确行为
