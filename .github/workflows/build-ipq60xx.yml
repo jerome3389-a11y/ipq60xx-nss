@@ -123,7 +123,7 @@ jobs:
       - name: Install build dependencies
         run: |
           set -Eeuo pipefail
-          # OpenWrt build tools (CR880x parity; laipeng668's CI installs
+          # OpenWrt build tools (CR880X parity; laipeng668's CI installs
           # the same set via its init script). The runner image does not
           # guarantee them — notably gawk, which feeds' scan.awk needs
           # (asort). Without this step a fresh runner can fail at
@@ -160,7 +160,7 @@ jobs:
           # Runs from the workspace root (no cd openwrt here), so the
           # repo's feeds.conf is addressed WITHOUT a ../ prefix.
           # (A ../feeds.conf here broke build #2: the parent of the
-          # workspace has no feeds.conf. CR880x does cd openwrt first
+          # workspace has no feeds.conf. CR880X does cd openwrt first
           # and then cp ../feeds.conf feeds.conf — same file, other cwd.)
           cp feeds.conf openwrt/feeds.conf
 
@@ -483,7 +483,7 @@ jobs:
           set -Eeuo pipefail
           cd openwrt
           # The build must contain the wireless stack; a silent drop
-          # (like the CR880x project's #11/#12 ipk-vs-apk failure)
+          # (like the CR880X project's #11/#12 ipk-vs-apk failure)
           # must fail here, not on the device.
           for pkg in kmod-ath11k-ahb kmod-mac80211 kmod-cfg80211 wpad-openssl ath11k-firmware-ipq6018; do
             if ! find bin/ -name "*${pkg}*" -type f | grep -q .; then
@@ -596,9 +596,9 @@ jobs:
         run: |
           set -Eeuo pipefail
           # Keep only the newest cache per prefix (ccache / staging / dl).
-          # Housekeeping must never fail the build (CR880x parity:
+          # Housekeeping must never fail the build (CR880X parity:
           # continue-on-error).
-          # Uses the built-in `gh cache list` (CR880x form): the
+          # Uses the built-in `gh cache list` (CR880X form): the
           # gh-actions-cache extension's `list` does NOT accept --json
           # on this runner's gh version (build #3: "unknown flag:
           # --json"), so the extension route was a no-op.
