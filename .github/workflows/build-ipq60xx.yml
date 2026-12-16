@@ -798,7 +798,7 @@ jobs:
               *homeproxy*|*proxy*|*sing-box*) add proxy "Proxy updates" ;;
               *README*|*doc*|*文档*) add doc "Documentation updates" ;;
               *workflow*|*Workflow*|*Action*|*anchor*|*Anchor*) add build "Build process changes (no firmware feature change)" ;;
-              *) ;;
+              *) add "s$(printf %s "$subject" | cksum | cut -d" " -f1)" "$subject" ;;
             esac
           done <<< "$RAW"
           if [ -z "$SUMMARY" ]; then
