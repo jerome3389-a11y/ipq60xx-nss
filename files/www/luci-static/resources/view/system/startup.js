@@ -3,6 +3,8 @@
 'require rpc';
 'require fs';
 'require ui';
+var ZWRT_ZH = {"Service Trim": "服务精简", "Detect": "检测", "Detecting...": "正在检测...", "Detection failed.": "检测失败。", "Disable selected": "禁用所选", "Enable selected": "启用所选", "Press Detect to check non-critical services.": "点击检测，检查未使用的非关键服务。", "Reason": "原因", "Select all": "全选", "Select none": "全不选", "Working...": "处理中...", "Nothing selected.": "未选择任何服务。", "Failed.": "失败。", "Detect non-critical services that are not in use and disable them. The detected list is editable: change any checkbox, or disable/enable a single service from its row. Re-enable any of them here at any time.": "检测未使用的非关键服务并禁用。列表可编辑：可改勾选，也可逐行禁用/启用，随时可在此重新启用。", "How to use: if you do not know which software a feature needs, select all and Enable selected so everything runs. Configure the feature you want and confirm it works, then come back here, Detect again, and Optimize: what the feature actually uses now shows as used, and the rest can be disabled safely.": "用法：不知道某功能需要什么软件时，先全选并启用所选让一切运行；配置好要用的功能并确认可用后，回来重新检测再优化：功能实际用到的会显示为使用中，其余可安全禁用。", "Unused services are pre-selected. Adjust the checkboxes freely before applying; critical services are never listed.": "未使用的服务已预选。应用前可自由调整勾选；关键服务永不列出。"};
+function T(s) { return (L.env && L.env.lang && L.env.lang.indexOf('zh') == 0 && ZWRT_ZH[s]) ? ZWRT_ZH[s] : _(s); }
 
 // ZWRT overlay of luci-mod-system startup.js: upstream Initscripts and
 // Local Startup tabs unchanged, plus a Service Trim tab (zwrt-trim).
@@ -11,7 +13,7 @@
 var isReadonlyView = !L.hasViewPermission() || null;
 
 function trimTab() {
-	var status = E('div', { 'class': 'alert-message' }, [ _('Press Detect to check non-critical services.') ]);
+	var status = E('div', { 'class': 'alert-message' }, [ T('Press Detect to check non-critical services.') ]);
 	var table = E('div');
 
 	function boxes() {
@@ -22,15 +24,15 @@ function trimTab() {
 			.map(function(cb) { return cb.value; });
 	}
 	function act(action, names) {
-		if (!names.length) { ui.addNotification(null, E('p', _('Nothing selected.'))); return; }
-		status.textContent = _('Working...');
+		if (!names.length) { ui.addNotification(null, E('p', T('Nothing selected.'))); return; }
+		status.textContent = T('Working...');
 		fs.exec('/usr/sbin/zwrt-trim', [ action ].concat(names)).then(function(res) {
 			status.textContent = (res.stdout || '').trim().split('\n').join('; ');
 			detect();
-		}).catch(function() { status.textContent = _('Failed.'); });
+		}).catch(function() { status.textContent = T('Failed.'); });
 	}
 	function detect() {
-		status.textContent = _('Detecting...');
+		status.textContent = T('Detecting...');
 		fs.exec('/usr/sbin/zwrt-trim', [ 'list' ]).then(function(res) {
 			var rows = (res.stdout || '').trim().split('\n').filter(Boolean).map(function(line) {
 				var p = line.split('|');
@@ -60,23 +62,23 @@ function trimTab() {
 					E('th', { 'class': 'th' }, ''),
 					E('th', { 'class': 'th' }, _('Service')),
 					E('th', { 'class': 'th' }, _('Status')),
-					E('th', { 'class': 'th' }, _('Reason')),
+					E('th', { 'class': 'th' }, T('Reason')),
 					E('th', { 'class': 'th nowrap cbi-section-actions' }, '')
 				])
 			].concat(rows)));
-			status.textContent = _('Unused services are pre-selected. Adjust the checkboxes freely before applying; critical services are never listed.');
-		}).catch(function() { status.textContent = _('Detection failed.'); });
+			status.textContent = T('Unused services are pre-selected. Adjust the checkboxes freely before applying; critical services are never listed.');
+		}).catch(function() { status.textContent = T('Detection failed.'); });
 	}
 
 	return E('div', [
-		E('p', [ _('Detect non-critical services that are not in use and disable them. The detected list is editable: change any checkbox, or disable/enable a single service from its row. Re-enable any of them here at any time.') ]),
-		E('p', { 'class': 'cbi-section-descr' }, [ _('How to use: if you do not know which software a feature needs, select all and Enable selected so everything runs. Configure the feature you want and confirm it works, then come back here, Detect again, and Optimize: what the feature actually uses now shows as used, and the rest can be disabled safely.') ]),
+		E('p', [ T('Detect non-critical services that are not in use and disable them. The detected list is editable: change any checkbox, or disable/enable a single service from its row. Re-enable any of them here at any time.') ]),
+		E('p', { 'class': 'cbi-section-descr' }, [ T('How to use: if you do not know which software a feature needs, select all and Enable selected so everything runs. Configure the feature you want and confirm it works, then come back here, Detect again, and Optimize: what the feature actually uses now shows as used, and the rest can be disabled safely.') ]),
 		E('div', { 'class': 'cbi-page-actions', 'style': 'text-align:left' }, [
-			E('button', { 'class': 'btn cbi-button-action important', 'click': detect }, [ _('Detect') ]), ' ',
-			E('button', { 'class': 'btn', 'click': function() { boxes().forEach(function(cb) { cb.checked = true; }); } }, [ _('Select all') ]), ' ',
-			E('button', { 'class': 'btn', 'click': function() { boxes().forEach(function(cb) { cb.checked = false; }); } }, [ _('Select none') ]), ' ',
-			E('button', { 'class': 'btn cbi-button-negative', 'click': function() { act('disable', selected()); } }, [ _('Disable selected') ]), ' ',
-			E('button', { 'class': 'btn cbi-button-positive', 'click': function() { act('enable', selected()); } }, [ _('Enable selected') ])
+			E('button', { 'class': 'btn cbi-button-action important', 'click': detect }, [ T('Detect') ]), ' ',
+			E('button', { 'class': 'btn', 'click': function() { boxes().forEach(function(cb) { cb.checked = true; }); } }, [ T('Select all') ]), ' ',
+			E('button', { 'class': 'btn', 'click': function() { boxes().forEach(function(cb) { cb.checked = false; }); } }, [ T('Select none') ]), ' ',
+			E('button', { 'class': 'btn cbi-button-negative', 'click': function() { act('disable', selected()); } }, [ T('Disable selected') ]), ' ',
+			E('button', { 'class': 'btn cbi-button-positive', 'click': function() { act('enable', selected()); } }, [ T('Enable selected') ])
 		]),
 		status,
 		table
@@ -214,7 +216,7 @@ return view.extend({
 						}, _('Save'))
 					])
 				]),
-				E('div', { 'class': 'cbi-section', 'data-tab': 'trim', 'data-tab-title': _('Service Trim') }, [
+				E('div', { 'class': 'cbi-section', 'data-tab': 'trim', 'data-tab-title': T('Service Trim') }, [
 					trimTab()
 				])
 			])
