@@ -772,15 +772,23 @@ jobs:
           trap 'status=$?; printf "ERROR: command failed at line %s (exit %s): %s\n" "$LINENO" "$status" "$BASH_COMMAND" >&2; exit "$status"' ERR
           cd "$GITHUB_WORKSPACE"
           PREV_TAG=""
-          for t in $(gh release list --limit 50 --json tagName --jq -r '.[].tagName' 2>/dev/null || true); do
+          PREV_AT=""
+          while read -r t at; do
+            [ -n "$t" ] || continue
             # Same channel only: stable compares to previous stable,
             # beta to previous beta. Comparing across channels made
             # main changelogs empty (latest beta already contained it).
             case "$t" in *-beta) [ "${IS_BETA:-}" = "true" ] || continue ;; *) [ "${IS_BETA:-}" = "true" ] && continue ;; esac
-            if git rev-parse "$t" >/dev/null 2>&1; then PREV_TAG="$t"; break; fi
-          done
-          if [ -n "$PREV_TAG" ]; then
+            if git rev-parse "$t" >/dev/null 2>&1; then PREV_TAG="$t"; PREV_AT="$at"; break; fi
+          done <<EOF2
+          $(gh release list --limit 50 --json tagName,publishedAt --jq -r '.[] | "\(.tagName) \(.publishedAt)"' 2>/dev/null || true)
+          EOF2
+          if [ -n "$PREV_TAG" ] && git merge-base --is-ancestor "$PREV_TAG" HEAD 2>/dev/null; then
             RAW="$(git log "$PREV_TAG"..HEAD --pretty=format:'%s' --no-merges)"
+          elif [ -n "$PREV_TAG" ] && [ -n "$PREV_AT" ]; then
+            # Existing tags may point at a parallel main-side commit;
+            # fall back to commits since that release was published.
+            RAW="$(git log --since="$PREV_AT" HEAD --pretty=format:'%s' --no-merges)"
           else
             RAW="$(git log -10 --pretty=format:'%s' --no-merges)"
           fi
@@ -794,6 +802,7 @@ jobs:
             SUMMARY="${SUMMARY}"$'\n'"- $2"
           }
           while IFS= read -r subject; do
+            [ -n "$subject" ] || continue
             case "$subject" in
               *sysupgrade*) add sysupgrade "Added a sysupgrade image: a running system can upgrade directly, no U-Boot reflash needed" ;;
               *pin*|*Pin*) add upstream "Underlying system and network-acceleration drivers updated to the latest" ;;
@@ -824,6 +833,7 @@ jobs:
         uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd  # v1
         with:
           tag: ${{ env.VERSION }}
+          commit: ${{ github.sha }}
           name: ${{ env.RELEASE_NAME }}
           artifacts: "release-files/*"
           allowUpdates: false
