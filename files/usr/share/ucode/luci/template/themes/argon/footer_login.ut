@@ -19,7 +19,8 @@
 </div>
 {%
 	const luci_info = 'Powered by ' + version.luciname + ' (' + version.luciversion + ')';
-	const firmware_info = version.distname + ' ' + version.distversion + '-' + version.distrevision;
+	let firmware_info = version.distname + ' ' + version.distversion + '-' + version.distrevision;
+	try { const fs = require('fs'); const v = trim(fs.readfile('/etc/zwrt-version') || ''); if (v) firmware_info = v; } catch (e) {}
 %}
 <footer>
 	<a href="{{ version.disturl }}" target="_blank" title="{{ entityencode(firmware_info, true) }}">{{ firmware_info }}</a>
