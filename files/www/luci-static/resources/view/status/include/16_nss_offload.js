@@ -1,6 +1,7 @@
 'use strict';
 'require baseclass';
 'require fs';
+'require poll';
 
 // Status -> Overview: NSS core load (Min/Avg/Max per core, the firmware's own
 // figures), the connections ECM has handed to the firmware, and the SoC
@@ -120,7 +121,18 @@ return baseclass.extend({
 				: plain([ [ null, deg(t[0]) ] ]) ]);
 		});
 
-		return E('table', { 'class': 'table' }, rows.map(function(r) {
+		var self = this;
+		if (!this._polling) { this._polling = true;
+		poll.add(function() {
+			return self.load().then(function(data) {
+				var node = self.render(data);
+				var old = document.getElementById('nss-offload-table');
+				if (node && old && old.parentNode)
+					old.parentNode.replaceChild(node, old);
+			});
+		}, 3); }
+
+		return E('table', { 'class': 'table', 'id': 'nss-offload-table' }, rows.map(function(r) {
 			return E('tr', { 'class': 'tr' }, [
 				E('td', { 'class': 'td left', 'width': '33%' }, [ r[0] ]),
 				E('td', { 'class': 'td left' }, [ r[1] ])
