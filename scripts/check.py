@@ -101,6 +101,33 @@ def cmd_repo(argv):
     if os.path.exists("scripts/diy.sh") and "set_sysctl()" in open("scripts/diy.sh").read():
         sysctl.append("diy.sh writes sysctl; files/etc/sysctl.conf overlay overwrites it")
     report("sysctl", sysctl)
+
+    # Hard gates for runtime-chain faults found on device (2026-12-16):
+    # require order, NSS poll, thermal ACL real path, menu/ACL pairing.
+    luci = []
+    for base, _, files in os.walk("files/www"):
+        for f in files:
+            if not f.endswith(".js"): continue
+            p = os.path.join(base, f)
+            seen_code = False
+            for i, l in enumerate(open(p, errors="ignore").read().splitlines()[:20]):
+                s = l.strip()
+                if s.startswith("'require"):
+                    if seen_code: luci.append(f"require after code {p}:{i+1}")
+                elif s and not s.startswith("'use strict'") and not s.startswith("//"):
+                    seen_code = True
+    nss = "files/www/luci-static/resources/view/status/include/16_nss_offload.js"
+    if os.path.exists(nss) and "poll.add" not in open(nss).read():
+        luci.append("16_nss_offload.js has no poll.add (load never refreshes)")
+    for aclp in glob.glob("files/usr/share/rpcd/acl.d/*.json"):
+        t = open(aclpl if False else aclp).read()
+        if "/sys/class/thermal" in t and "/sys/devices/virtual/thermal" not in t:
+            luci.append(f"{aclp}: thermal ACL missing virtual real path")
+    for menup in glob.glob("files/usr/share/luci/menu.d/*.json"):
+        for aclname in re.findall(r'"(luci-app-[a-z0-9-]+)"', open(menup).read()):
+            if not os.path.exists(f"files/usr/share/rpcd/acl.d/{aclname}.json"):
+                luci.append(f"{menup}: ACL {aclname} missing")
+    report("luci", luci)
     failed = [n for n, p in results if p]
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
