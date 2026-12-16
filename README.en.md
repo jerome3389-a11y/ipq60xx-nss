@@ -49,14 +49,18 @@ Base laipeng668/immortalwrt `openwrt-25.12` (pinned), kernel 6.18, NSS firmware 
 - NSS firmware 12.5 has no Mesh hardware acceleration (only 11.4 does)
 - NSS firmware is a proprietary binary blob; caldata comes from the device's own ART partition
 
-## Known log messages (harmless, from upstream)
+## Known issues
 
-These come from the upstream kernel, drivers, or services and do not affect function; this project does not patch them out:
+Produced upstream and not patched by this project. Severity: none = log noise only; low = limited function, documented.
 
-- `hostapd: rmdir[ctrl_interface=/var/run/hostapd]: Permission denied`: netifd creates the directory, unprivileged hostapd cannot remove it; WiFi is unaffected
-- `procd: Got unexpected signal 1`: SIGHUP reload, normal mechanism
-- USB phy `supply ... not found, using dummy regulator`: upstream DTS declares no supplies; USB works via dummy regulators
-- `gpio_button_hotplug: loading out-of-tree module taints kernel`, `nat46: module loaded`, `qca-ssdk ... INFO`: module load notices
-- `ath11k: htt event 48 not handled`: unhandled driver event notice
-- `overlayfs: null uuid detected`, `check access for rdinit=/init failed`: normal squashfs/initramfs boot
-- `odhcpd: no public prefix on lan ... ra_lifetime to 0`: correct behavior when the carrier delegates no IPv6 prefix (CGNAT)
+| Known issue | Severity | Scope |
+|---|---|---|
+| `hostapd: rmdir[ctrl_interface=/var/run/hostapd]: Permission denied`: netifd creates the directory, unprivileged hostapd cannot remove it | none | log only; WiFi unaffected |
+| `procd: Got unexpected signal 1`: SIGHUP reload | none | log only |
+| USB phy `supply ... not found, using dummy regulator`: upstream DTS declares no supplies | none | log only; USB works |
+| `gpio_button_hotplug: loading out-of-tree module taints kernel`, `nat46: module loaded`, `qca-ssdk ... INFO`: module load notices | none | log only |
+| `ath11k: htt event 48 not handled`: unhandled driver event notice | none | log only |
+| `overlayfs: null uuid detected`, `check access for rdinit=/init failed`: normal squashfs/initramfs boot | none | log only |
+| `odhcpd: no public prefix on lan ... ra_lifetime to 0`: correct behavior when the carrier delegates no IPv6 prefix (CGNAT) | low | no default-route advertisement without a public IPv6 prefix on LAN |
+| NSS firmware 12.5 has no Mesh/WDS hardware offload (only 11.4 does) | low | Mesh/WDS uses software forwarding |
+| Kernel flow offloading must stay off or NSS acceleration breaks | low | configuration constraint |
