@@ -33,6 +33,12 @@
 				"/sys/class/thermal/*/*": [
 					"read"
 				],
+				"/sys/devices/virtual/thermal/*": [
+					"read"
+				],
+				"/sys/devices/virtual/thermal/*/*": [
+					"read"
+				],
 				"/sys/kernel/debug/qca-nss-drv/stats/*": [
 					"read"
 				],
