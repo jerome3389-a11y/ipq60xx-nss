@@ -196,6 +196,23 @@ apply_mode() {
 	done
 }
 
+# Upgraded devices can carry an empty /etc/config/fstab in the
+# overlay; block then logs "unable to load configuration" on every
+# hotplug event. Restore the global section if it is missing.
+fix_fstab() {
+	uci -q get fstab.@global[0] >/dev/null 2>&1 && return 0
+	cat >> /etc/config/fstab <<'FSTAB'
+
+config global
+	option anon_mount '0'
+	option auto_mount '1'
+	option auto_swap '0'
+	option auto_fs '1'
+	option delay_root '5'
+	option check_fs '0'
+FSTAB
+}
+
 start() {
 	if [ ! -f /etc/zwrt-firstboot-done ]; then
 		[ -f /etc/wifi-preset-done ] || first_boot
@@ -204,6 +221,7 @@ start() {
 	wifi_preset
 	keep_multicast
 	version_sync
+	fix_fstab
 	apply_mode
 }
 
