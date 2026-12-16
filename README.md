@@ -64,3 +64,7 @@ JDCloud/京东云 AX1800 亚瑟（RE-SS-01）/ AX6600 雅典娜（RE-CS-02）的
 | `odhcpd: no public prefix on lan ... ra_lifetime to 0`，运营商未下发 IPv6 前缀（CGNAT）时的正确行为 | 低 | LAN 无公网 IPv6 前缀时无默认路由通告 |
 | NSS 固件 12.5 不支持 Mesh/WDS 硬件加速（只有 11.4 支持） | 低 | Mesh/WDS 走软件转发 |
 | 内核 flow offloading 必须关，否则 NSS 加速失效 | 低 | 配置约束 |
+| NSS 固件是专有二进制 blob，caldata 来自设备自己的 ART 分区，ART/SBL1 不可刷写 | 低 | 刷机约束 |
+| 首次安装必须先刷 U-Boot 再刷 factory 镜像，原厂 web 刷不了第三方固件 | 低 | 安装流程 |
+| USB 存储不支持 btrfs（ext4/vfat/exfat 正常） | 低 | USB 存储 |
+| RE-CS-02（AX6600 雅典娜）未经真机验证，Athena LED 仅镜像核对 | 中 | RE-CS-02 全部功能 |
