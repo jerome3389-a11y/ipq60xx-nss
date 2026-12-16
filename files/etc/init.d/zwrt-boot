@@ -220,6 +220,7 @@ start() {
 	fi
 	wifi_preset
 	keep_multicast
+	[ -f /etc/urandom.seed ] || dd if=/dev/urandom of=/etc/urandom.seed bs=512 count=1 2>/dev/null
 	version_sync
 	fix_fstab
 	apply_mode
