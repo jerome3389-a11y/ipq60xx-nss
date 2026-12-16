@@ -2,13 +2,14 @@
 // ZWRT overlay of luci-mod-system flash.js: upstream Actions and
 // Configuration tabs unchanged, plus a Firmware Update tab.
 // Re-sync when the luci feed changes the upstream original.
-var ZWRT_REPO = 'jerome3389-a11y/ipq60xx-nss';
 'require view';
 'require dom';
 'require form';
 'require rpc';
 'require fs';
 'require ui';
+
+var ZWRT_REPO = 'jerome3389-a11y/ipq60xx-nss';
 
 const isReadonlyView = !L.hasViewPermission();
 
