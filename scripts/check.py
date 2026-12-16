@@ -144,6 +144,13 @@ def cmd_repo(argv):
             if not os.path.exists(f"files/usr/share/rpcd/acl.d/{aclname}.json"):
                 luci.append(f"{menup}: ACL {aclname} missing")
     report("luci", luci)
+
+    rel = []
+    if 'v="${v#*-}"' in wf: rel.append("old version parse v=${v#*-}")
+    if "sed -E 's/^(ZWRT-" not in wf: rel.append("release version sed parse missing")
+    for pat in re.findall(r'^\s+(\S+\*(?:factory|sysupgrade)\S*)\) echo', wf, re.M):
+        if not pat.startswith("ZWRT-*-"): rel.append(f"FILE_LIST pattern not ZWRT-*-: {pat}")
+    report("release-name", rel)
     failed = [n for n, p in results if p]
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
