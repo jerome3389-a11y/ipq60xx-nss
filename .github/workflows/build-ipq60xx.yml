@@ -773,6 +773,10 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           PREV_TAG=""
           for t in $(gh release list --limit 50 --json tagName --jq -r '.[].tagName' 2>/dev/null || true); do
+            # Same channel only: stable compares to previous stable,
+            # beta to previous beta. Comparing across channels made
+            # main changelogs empty (latest beta already contained it).
+            case "$t" in *-beta) [ "${IS_BETA:-}" = "true" ] || continue ;; *) [ "${IS_BETA:-}" = "true" ] && continue ;; esac
             if git rev-parse "$t" >/dev/null 2>&1; then PREV_TAG="$t"; break; fi
           done
           if [ -n "$PREV_TAG" ]; then
