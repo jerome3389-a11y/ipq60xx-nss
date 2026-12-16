@@ -455,7 +455,7 @@ jobs:
           export GIT_HTTP_LOW_SPEED_LIMIT=1000
           export GIT_HTTP_LOW_SPEED_TIME=60
           for attempt in 1 2 3; do
-            if make download -j"$(nproc)"; then break; fi
+            if make download -j"$(nproc)" 2>&1 | python3 ../scripts/check.py filter-noise; then break; fi
             if [ "$attempt" -eq 3 ]; then echo "::error::make download failed after 3 attempts" >&2; exit 1; fi
             echo "::warning::make download failed (attempt $attempt/3); removing incomplete files before retry."
             find dl -type f -size -1024c -print -delete
