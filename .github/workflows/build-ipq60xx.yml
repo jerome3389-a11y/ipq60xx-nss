@@ -603,8 +603,8 @@ jobs:
           # on this runner's gh version (build #3: "unknown flag:
           # --json"), so the extension route was a no-op.
           for prefix in "ipq60xx-${{ env.DEVICE }}-ccache-" "ipq60xx-${{ env.DEVICE }}-staging-" "ipq60xx-${{ env.DEVICE }}-dl-"; do
-            gh cache list --key "$prefix" --json key,createdAt --jq 'sort_by(.createdAt) | reverse | .[1:] | .[].key' 2>/dev/null | while read -r key; do
-              [ -n "$key" ] && gh cache delete "$key" || true
+            gh cache list --key "$prefix" --ref "$GITHUB_REF" --limit 100 --json id,createdAt --jq 'sort_by(.createdAt) | reverse | .[1:] | .[].id' 2>/dev/null | while read -r id; do
+              [ -n "$id" ] && gh cache delete "$id" || true
             done
           done
         env:
