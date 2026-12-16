@@ -14,7 +14,7 @@ Overview, features, download: [zwrt.us.ci](https://zwrt.us.ci) · [Releases](htt
 
 | Board | Device | Status |
 |---|---|---|
-| RE-SS-01 | JDCloud/京东云 AX1800 亚瑟 (5 GHz up to 80 MHz) | Device-verified |
+| RE-SS-01 | JDCloud/京东云 AX1800 亚瑟 (5 GHz up to 80 MHz) | Not yet verified |
 | RE-CS-02 | JDCloud/京东云 AX6600 雅典娜 (5 GHz 160 MHz) | Not yet verified |
 | Other models | — | Not supported — wrong flash bricks it |
 
@@ -51,7 +51,7 @@ Base laipeng668/immortalwrt `openwrt-25.12` (pinned), kernel 6.18, NSS firmware 
 
 ## Known issues
 
-Produced upstream and not patched by this project. Severity: none = log noise only; low = limited function, documented; medium = not device-verified.
+Produced upstream and not patched by this project. Severity: none = log noise only; low = limited function, documented.
 
 | Known issue | Severity | Scope |
 |---|---|---|

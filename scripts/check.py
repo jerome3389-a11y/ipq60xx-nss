@@ -104,25 +104,41 @@ def cmd_repo(argv):
 
     # Hard gates for runtime-chain faults found on device (2026-12-16):
     # require order, NSS poll, thermal ACL real path, menu/ACL pairing.
+    # Falsification-tested 2026-12-16: padding past a scan window, a
+    # poll.add mention in a comment, deleting the NSS block, and
+    # removing both thermal paths must all FAIL, not pass silently.
     luci = []
     for base, _, files in os.walk("files/www"):
         for f in files:
             if not f.endswith(".js"): continue
             p = os.path.join(base, f)
             seen_code = False
-            for i, l in enumerate(open(p, errors="ignore").read().splitlines()[:20]):
+            in_block = False
+            for i, l in enumerate(open(p, errors="ignore").read().splitlines()):
                 s = l.strip()
-                if s.startswith("'require"):
+                if in_block:
+                    if "*/" in s: in_block = False
+                    continue
+                if s.startswith("/*"):
+                    if "*/" not in s[2:]: in_block = True
+                    continue
+                if re.match(r"""['"]require\s+[\w./-]+(\s+as\s+\w+)?['"];?$""", s):
                     if seen_code: luci.append(f"require after code {p}:{i+1}")
-                elif s and not s.startswith("'use strict'") and not s.startswith("//"):
+                elif s and not s.startswith("'use strict'") and not s.startswith('"use strict"') and not s.startswith("//"):
                     seen_code = True
     nss = "files/www/luci-static/resources/view/status/include/16_nss_offload.js"
-    if os.path.exists(nss) and "poll.add" not in open(nss).read():
+    if not os.path.exists(nss):
+        luci.append("16_nss_offload.js missing (NSS status block gone)")
+    elif not re.search(r"(?m)^\s*poll\.add\s*\(", open(nss).read()):
         luci.append("16_nss_offload.js has no poll.add (load never refreshes)")
+    thermal_ok = False
     for aclp in glob.glob("files/usr/share/rpcd/acl.d/*.json"):
-        t = open(aclpl if False else aclp).read()
+        t = open(aclp).read()
+        if "/sys/devices/virtual/thermal" in t: thermal_ok = True
         if "/sys/class/thermal" in t and "/sys/devices/virtual/thermal" not in t:
             luci.append(f"{aclp}: thermal ACL missing virtual real path")
+    if not thermal_ok:
+        luci.append("no ACL grants /sys/devices/virtual/thermal (temperature cannot display)")
     for menup in glob.glob("files/usr/share/luci/menu.d/*.json"):
         for aclname in re.findall(r'"(luci-app-[a-z0-9-]+)"', open(menup).read()):
             if not os.path.exists(f"files/usr/share/rpcd/acl.d/{aclname}.json"):
