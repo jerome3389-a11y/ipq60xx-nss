@@ -51,7 +51,7 @@ Base laipeng668/immortalwrt `openwrt-25.12` (pinned), kernel 6.18, NSS firmware 
 
 ## Known issues
 
-Produced upstream and not patched by this project. Severity: none = log noise only; low = limited function, documented.
+Produced upstream and not patched by this project. Severity: none = log noise only; low = limited function, documented; medium = not device-verified.
 
 | Known issue | Severity | Scope |
 |---|---|---|
