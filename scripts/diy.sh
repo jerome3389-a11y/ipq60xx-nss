@@ -5,7 +5,7 @@
 # What it does, and only this:
 #   1. q6_region 64 MB for RE-SS-01 .
 #   2. Fetch Argon theme + argon-config (latest master, like the
-#      CR880x project; recorded in third-party-sources.txt).
+#      CR880X project; recorded in third-party-sources.txt).
 #   3. Fetch the Athena LED app (latest master — project decision
 #      2026-11-06: all plugins/software use the latest version on
 #      every build; recorded in third-party-sources.txt).
@@ -137,11 +137,11 @@ replace_checked \
     'reg = <0x0 0x4ab00000 0x0 0x[0-9a-fA-F]+>' 'reg = <0x0 0x4ab00000 0x0 0x04000000>' \
     's/reg = <0x0 0x4ab00000 0x0 0x[0-9a-fA-F]+>/reg = <0x0 0x4ab00000 0x0 0x04000000>/'
 
-# --- 2. Argon theme + config (latest master, CR880x convention) ---
+# --- 2. Argon theme + config (latest master, CR880X convention) ---
 # Not in the base feeds; cloned into package/ (NOT feeds/luci/):
 # the build system picks up package/ automatically, while a manual
 # clone into feeds/ warns "No feed for package" and the symbols get
-# dropped by defconfig (this failed CR880x run #2; laipeng668/
+# dropped by defconfig (this failed CR880X run #2; laipeng668/
 # openwrt-ci-roc clones into feeds/luci/ and has no defconfig guard,
 # so a silent drop there would go unnoticed). Recorded in third-party-sources.txt by the
 # workflow step that calls this script.
