@@ -59,6 +59,9 @@
 				],
 				"/usr/sbin/zwrt-trim": [
 					"exec"
+				],
+				"/etc/init.d/zwrt-boot": [
+					"exec"
 				]
 			}
 		}

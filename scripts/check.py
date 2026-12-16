@@ -258,8 +258,9 @@ def cmd_artifact(argv):
         # timezone/hostname values, so scope the check to the preset.
         preset = re.search(r"apply_iface\(\) \{.*?^\}", t, re.M | re.S)
         preset = preset.group(0) if preset else ""
-        m = re.search(r"wifi_preset\(\) \{.*?^\}", t, re.M | re.S)
-        preset += m.group(0) if m else ""
+        for fn in ("wifi_preset", "keep_multicast"):
+            m = re.search(fn + r"\(\) \{.*?^\}", t, re.M | re.S)
+            preset += m.group(0) if m else ""
         check("zwrt-boot-no-quoted-uci", bool(preset) and not re.search(r"uci set \S+='", preset))
         check("zwrt-boot-ssid", "ZWRT" in t)
     sc = rf("etc/sysctl.conf")

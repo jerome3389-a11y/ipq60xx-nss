@@ -155,11 +155,11 @@ keep_multicast() {
 		fi
 		for _opt in multicast_to_unicast_all bss_transition wnm_sleep_mode wnm_sleep_mode_no_keys; do
 			[ "$(uci -q get "wireless.$_iface.$_opt")" = "1" ] && continue
-			uci set "wireless.$_iface.$_opt='1'"
+			uci set "wireless.$_iface.$_opt=1"
 			_changed=1
 		done
 		[ "$(uci -q get "wireless.$_iface.time_advertisement")" = "2" ] || {
-			uci set "wireless.$_iface.time_advertisement='2'"
+			uci set "wireless.$_iface.time_advertisement=2"
 			_changed=1
 		}
 	done

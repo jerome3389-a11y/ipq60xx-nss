@@ -21,13 +21,7 @@ var BLOCKS = [
 	[ /./,             _('Other SoC temperature') ]
 ];
 
-document.head.append(E('style', { 'type': 'text/css' }, [ `
-.nss-pills { display: inline-flex; flex-wrap: wrap; max-width: 100%; border-radius: 4px; border: 1px solid var(--border-color-high, #ccc); overflow: hidden }
-.nss-pills span { padding: 0 6px }
-.nss-pills .v { min-width: 3.5em; text-align: center; background-color: var(--primary-color-medium, #2196f3); color: var(--on-primary-color, #fff) }
-` ]));
-
-function pills(pairs) {
+function plain(pairs) {
 	return pairs.map(function(p) {
 		return (p[0] != null ? p[0] + ' ' : '') + p[1];
 	}).join('  ');
@@ -108,12 +102,12 @@ return baseclass.extend({
 
 		cores.forEach(function(c) {
 			rows.push([ cores.length > 1 ? _('NSS core %s load').format(c.core) : _('NSS core load'),
-				pills([ [ _('min'), c.min ], [ _('avg'), c.avg ], [ _('max'), c.max ] ]) ]);
+				plain([ [ _('min'), c.min ], [ _('avg'), c.avg ], [ _('max'), c.max ] ]) ]);
 		});
 
 		if (data[1] != null)
 			rows.push([ _('ECM accelerated connections'),
-				pills([ [ 'IPv4', String(data[1]).trim() ], [ 'IPv6', String(data[2] || '0').trim() ] ]) ]);
+				plain([ [ 'IPv4', String(data[1]).trim() ], [ 'IPv6', String(data[2] || '0').trim() ] ]) ]);
 
 		data[3].forEach(function(g) {
 			var t = g.temps,
@@ -122,8 +116,8 @@ return baseclass.extend({
 			    avg = t.reduce(function(a, b) { return a + b; }, 0) / t.length;
 
 			rows.push([ g.title, (t.length > 1)
-				? pills([ [ _('min'), deg(min) ], [ _('avg'), deg(avg) ], [ _('max'), deg(max) ] ])
-				: pills([ [ null, deg(t[0]) ] ]) ]);
+				? plain([ [ _('min'), deg(min) ], [ _('avg'), deg(avg) ], [ _('max'), deg(max) ] ])
+				: plain([ [ null, deg(t[0]) ] ]) ]);
 		});
 
 		return E('table', { 'class': 'table' }, rows.map(function(r) {
