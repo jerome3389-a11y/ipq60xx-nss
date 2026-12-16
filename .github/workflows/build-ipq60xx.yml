@@ -742,10 +742,10 @@ jobs:
               [ -e "$f" ] || continue
               b="$(basename "$f")"
               case "$b" in
-                RE-SS-01-*factory.bin) echo "- RE-SS-01 (JDCloud RE-SS-01) first install: $b" ;;
-                RE-SS-01-*sysupgrade.bin) echo "- RE-SS-01 (JDCloud RE-SS-01) upgrade: $b" ;;
-                RE-CS-02-*factory.bin) echo "- RE-CS-02 (JDCloud RE-CS-02, untested) first install: $b" ;;
-                RE-CS-02-*sysupgrade.bin) echo "- RE-CS-02 (JDCloud RE-CS-02, untested) upgrade: $b" ;;
+                ZWRT-*-RE-SS-01-*factory.bin) echo "- RE-SS-01 (JDCloud RE-SS-01) first install: $b" ;;
+                ZWRT-*-RE-SS-01-*sysupgrade.bin) echo "- RE-SS-01 (JDCloud RE-SS-01) upgrade: $b" ;;
+                ZWRT-*-RE-CS-02-*factory.bin) echo "- RE-CS-02 (JDCloud RE-CS-02, untested) first install: $b" ;;
+                ZWRT-*-RE-CS-02-*sysupgrade.bin) echo "- RE-CS-02 (JDCloud RE-CS-02, untested) upgrade: $b" ;;
                 *) echo "- $b" ;;
               esac
             done
