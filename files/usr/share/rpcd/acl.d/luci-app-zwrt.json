@@ -11,6 +11,9 @@
 				"zwrt"
 			],
 			"file": {
+				"/etc/zwrt-version": [
+					"read"
+				],
 				"/tmp/sysinfo/board_name": [
 					"read"
 				],

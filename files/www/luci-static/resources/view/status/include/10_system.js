@@ -4,6 +4,8 @@
 'require rpc';
 'require uci';
 
+var ZWRT_REPO = 'jerome3389-a11y/ipq60xx-nss';
+
 var callGetUnixtime = rpc.declare({
 	object: 'luci',
 	method: 'getUnixtime',
@@ -34,7 +36,8 @@ return baseclass.extend({
 			L.resolveDefault(callSystemInfo(), {}),
 			L.resolveDefault(callLuciVersion(), { revision: _('unknown version'), branch: 'LuCI' }),
 			L.resolveDefault(callGetUnixtime(), 0),
-			uci.load('system')
+			uci.load('system'),
+			L.resolveDefault(fs.read('/etc/zwrt-version'), '')
 		]);
 	},
 
@@ -62,12 +65,18 @@ return baseclass.extend({
 			}).format(date);
 		}
 
+		var bver = (data[5] || '').trim();
+		var disp = bver.replace(/^ZWRT-([0-9.]+)-[A-Z0-9-]+-([0-9]+)(-beta)?$/, 'ZWRT $1 $2$3').replace(/-beta$/, ' beta');
+		var fwversion = disp
+			? E('a', { 'href': 'https://github.com/' + ZWRT_REPO, 'target': '_blank', 'rel': 'noopener' }, [ disp ])
+			: (L.isObject(boardinfo.release) ? boardinfo.release.description : '');
+
 		var fields = [
 			_('Hostname'),         boardinfo.hostname,
 			_('Model'),            boardinfo.model,
 			_('Architecture'),     boardinfo.system,
 			_('Target Platform'),  (L.isObject(boardinfo.release) ? boardinfo.release.target : ''),
-			_('Firmware Version'), (L.isObject(boardinfo.release) ? boardinfo.release.description : ''),
+			_('Firmware Version'), fwversion,
 			_('Kernel Version'),   boardinfo.kernel,
 			_('Local Time'),       datestr,
 			_('Uptime'),           systeminfo.uptime ? '%t'.format(systeminfo.uptime) : null,
