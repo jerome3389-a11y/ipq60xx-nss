@@ -149,6 +149,7 @@ case "$1" in
 			[ -x "/etc/init.d/$name" ] || continue
 			boot=disabled; /etc/init.d/$name enabled 2>/dev/null && boot=enabled
 			running=no; proc=$(proc_of $name); [ -n "$proc" ] && pidof "$proc" >/dev/null 2>&1 && running=yes
+			case "$name" in adblock) [ "$(cfg adblock.global.adb_enabled)" = "1" ] && running=yes ;; sqm) [ "$(cfg sqm.@queue[0].enabled)" = "1" ] && running=yes ;; esac
 			verdict=$(check_$(echo $name | tr - _))
 			v=${verdict%%|*}; reason=${verdict#*|}
 			conf=$(config_of $name)
