@@ -292,4 +292,7 @@ echo "=== DIY OK ==="
 
 # Default SSID: mac80211.sh generates ImmortalWrt/OpenWrt; rename so
 # the first broadcast is already ZWRT (zwrt-boot preset refines later).
-sed -i 's/ImmortalWrt/ZWRT/g; s/OpenWrt/ZWRT/g' package/kernel/mac80211/files/lib/wifi/mac80211.sh 2>/dev/null || true
+for f in package/kernel/mac80211/files/lib/wifi/mac80211.uc package/kernel/mac80211/files/lib/wifi/mac80211.sh; do
+  [ -f "$f" ] && sed -i 's/ImmortalWrt/ZWRT/g; s/OpenWrt/ZWRT/g' "$f"
+done
+grep -rq 'ImmortalWrt' package/kernel/mac80211/files/lib/wifi/ && { echo 'FAIL default SSID still ImmortalWrt'; exit 1; } || true
