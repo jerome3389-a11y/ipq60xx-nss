@@ -47,7 +47,7 @@ function trimTab() {
 						T(p[3]), E('br'),
 						E('small', [ T('boot'), ': ', T(p[1]), ' · ', T('running'), ': ', T(p[2]) ])
 					]),
-					E('td', { 'class': 'td' }, [ E('small', [ p[4] || '' ]) ]),
+					E('td', { 'class': 'td' }, [ E('small', [ (p[4] || '').replace('not enabled in config','配置未启用').replace('config modified','配置修改于').replace('d ago','天前').replace('[firmware]','[固件]') ]) ]),
 					E('td', { 'class': 'td nowrap cbi-section-actions' }, isTheme ? [] : [
 						E('button', {
 							'class': 'btn cbi-button-' + (enabled ? 'negative' : 'positive'),
