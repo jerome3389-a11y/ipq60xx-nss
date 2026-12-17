@@ -34,7 +34,7 @@ config internal 'apply'
 	option display '1.5'
 
 config internal 'diag'
-	option dns 'openwrt.org'
-	option ping 'openwrt.org'
-	option route 'openwrt.org'
+	option dns 'zwrt.us.ci'
+	option ping 'zwrt.us.ci'
+	option route 'zwrt.us.ci'
 
