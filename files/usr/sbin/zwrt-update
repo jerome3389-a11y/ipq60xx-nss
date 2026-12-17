@@ -1,6 +1,7 @@
 #!/bin/sh
 # $1=url; download in background, status in /tmp/zwrt-update.status
 [ "$2" = bg ] || { nohup "$0" "$1" bg >/dev/null 2>&1 & exit 0; }
+rm -f /tmp/firmware.bin /tmp/zwrt-update.log
 echo downloading > /tmp/zwrt-update.status
 if wget -O /tmp/firmware.bin "$1" 2>/tmp/zwrt-update.log; then
   echo downloaded > /tmp/zwrt-update.status
