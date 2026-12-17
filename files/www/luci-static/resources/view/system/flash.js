@@ -83,7 +83,8 @@ function zwrtUpdateTab() {
 		E('option', { 'value': 'https://ghfast.top/' }, [ 'ghfast.top' ]),
 		E('option', { 'value': 'custom' }, [ T('Custom') ])
 	]);
-	var proxyCustom = E('input', { 'class': 'cbi-input-text', 'placeholder': 'https://example.com/' });
+	var proxyCustom = E('input', { 'class': 'cbi-input-text', 'placeholder': 'https://example.com/', 'style': 'display:none' });
+	proxySel.addEventListener('change', function() { proxyCustom.style.display = proxySel.value == 'custom' ? '' : 'none'; });
 	var currentEl = E('span', [ T('unknown') ]);
 	var latestEl = E('span', [ '—' ]);
 	var status = E('div', { 'class': 'alert-message' }, [ T('Press Check for updates.') ]);
