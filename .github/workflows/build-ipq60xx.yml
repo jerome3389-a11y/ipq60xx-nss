@@ -803,16 +803,7 @@ jobs:
           }
           while IFS= read -r subject; do
             [ -n "$subject" ] || continue
-            case "$subject" in
-              *sysupgrade*) add sysupgrade "Added a sysupgrade image: a running system can upgrade directly, no U-Boot reflash needed" ;;
-              *pin*|*Pin*) add upstream "Underlying system and network-acceleration drivers updated to the latest" ;;
-              *LuCI*|*luci*|*中文*|*language*) add luci "Web admin / language updates" ;;
-              *WiFi*|*wifi*|*wireless*|*ath11k*|*regdb*|*160*) add wifi "WiFi fixes / updates" ;;
-              *homeproxy*|*proxy*|*sing-box*) add proxy "Proxy updates" ;;
-              *README*|*doc*|*文档*) add doc "Documentation updates" ;;
-              *workflow*|*Workflow*|*Action*|*anchor*|*Anchor*) add build "Build process changes (no firmware feature change)" ;;
-              *) add "s$(printf %s "$subject" | cksum | cut -d" " -f1)" "$subject" ;;
-            esac
+            add "s$(printf %s "$subject" | cksum | cut -d" " -f1)" "$subject"
           done <<< "$RAW"
           if [ -z "$SUMMARY" ]; then
             SUMMARY=$'\n'"- Routine update: underlying components updated to the latest, no feature changes"
