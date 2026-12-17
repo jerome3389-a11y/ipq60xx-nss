@@ -4,7 +4,7 @@ OpenWrt firmware for JDCloud/京东云 AX1800 (RE-SS-01) / AX6600 (RE-CS-02) wit
 
 [简体中文](README.md) · English
 
-Overview, features, download: [zwrt.us.ci](https://zwrt.us.ci) · [Releases](https://github.com/jerome3389-a11y/ipq60xx-nss/releases)
+Overview, features, download: [zwrt.us.ci](https://zwrt.us.ci) · [Releases](https://github.com/jerome3389-a11y/ipq60xx-nss/releases) ![downloads](https://img.shields.io/github/downloads/jerome3389-a11y/ipq60xx-nss/total)
 
 > Status: RE-SS-01 flash-tested on hardware (6.18 beta, 2026-12-15); RE-CS-02 not yet verified.
 >
