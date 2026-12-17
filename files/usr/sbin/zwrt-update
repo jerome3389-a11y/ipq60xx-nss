@@ -3,9 +3,7 @@
 [ "$2" = bg ] || { nohup "$0" "$1" bg >/dev/null 2>&1 & exit 0; }
 echo downloading > /tmp/zwrt-update.status
 if wget -O /tmp/firmware.bin "$1" 2>/tmp/zwrt-update.log; then
-  echo flashing > /tmp/zwrt-update.status
-  sysupgrade -v /tmp/firmware.bin >>/tmp/zwrt-update.log 2>&1
-  echo "failed sysupgrade $?" > /tmp/zwrt-update.status
+  echo downloaded > /tmp/zwrt-update.status
 else
   echo "failed download $?" > /tmp/zwrt-update.status
 fi
