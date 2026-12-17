@@ -558,7 +558,7 @@ return view.extend({
 		}
 
 
-		s = m.section(form.NamedSection, 'update', 'update', _('Firmware Update'));
+		s = m.section(form.NamedSection, 'update', 'update', T('Firmware Update'));
 		o = s.option(form.DummyValue, '_update');
 		o.renderWidget = function() { return zwrtUpdateTab(); };
 
