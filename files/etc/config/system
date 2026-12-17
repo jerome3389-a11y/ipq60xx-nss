@@ -3,3 +3,11 @@ config system
 	option timezone 'CST-8'
 	option zonename 'Asia/Shanghai'
 	option clock_hourcycle 'h23'
+
+config timeserver 'ntp'
+	option enabled '1'
+	option enable_server '0'
+	list server 'ntp.aliyun.com'
+	list server 'ntp.tencent.com'
+	list server 'cn.pool.ntp.org'
+	list server 'time.apple.com'
