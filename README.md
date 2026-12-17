@@ -4,7 +4,7 @@ JDCloud/京东云 AX1800 亚瑟（RE-SS-01）/ AX6600 雅典娜（RE-CS-02）的
 
 简体中文 · [English](README.en.md)
 
-介绍、特性、下载：[zwrt.us.ci](https://zwrt.us.ci) [![downloads](https://img.shields.io/github/downloads/jerome3389-a11y/ipq60xx-nss/total)](https://github.com/jerome3389-a11y/ipq60xx-nss/releases)
+介绍、特性、下载：[zwrt.us.ci](https://zwrt.us.ci) [![downloads](https://img.shields.io/github/downloads/jerome3389-a11y/ipq60xx-nss/total)](https://github.com/jerome3389-a11y/ipq60xx-nss/releases) [![release](https://img.shields.io/github/v/release/jerome3389-a11y/ipq60xx-nss)](https://github.com/jerome3389-a11y/ipq60xx-nss/releases) [![build](https://github.com/jerome3389-a11y/ipq60xx-nss/actions/workflows/build-ipq60xx.yml/badge.svg)](https://github.com/jerome3389-a11y/ipq60xx-nss/actions/workflows/build-ipq60xx.yml)
 
 > 状态：RE-SS-01 已真机刷机测试（6.18 beta，2026-12-15）；RE-CS-02 未真机验证。
 >
