@@ -289,3 +289,7 @@ ensure_rc_command 'mount -o remount,noatime,nodiratime /'
 # (no-ops on this tree).
 
 echo "=== DIY OK ==="
+
+# Default SSID: mac80211.sh generates ImmortalWrt/OpenWrt; rename so
+# the first broadcast is already ZWRT (zwrt-boot preset refines later).
+sed -i 's/ImmortalWrt/ZWRT/g; s/OpenWrt/ZWRT/g' package/kernel/mac80211/files/lib/wifi/mac80211.sh 2>/dev/null || true
