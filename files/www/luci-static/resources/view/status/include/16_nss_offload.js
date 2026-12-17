@@ -108,7 +108,7 @@ return baseclass.extend({
 			if (this._cpu) cpu = Math.round(100 * (1 - (idle - this._cpu[0]) / (total - this._cpu[1]))) + '%';
 			this._cpu = [idle, total];
 		}
-		if (cpu) rows.push([ _('CPU usage'), cpu ]);
+		rows.push([ _('CPU usage'), cpu || '—' ]); if (false) rows.push([ _('CPU usage'), cpu ]);
 
 		cores.forEach(function(c) {
 			rows.push([ cores.length > 1 ? _('NSS core %s load').format(c.core) : _('NSS core load'),
