@@ -1,0 +1,5 @@
+config system
+	option hostname 'ZWRT'
+	option timezone 'CST-8'
+	option zonename 'Asia/Shanghai'
+	option clock_hourcycle 'h23'
