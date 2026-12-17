@@ -435,7 +435,7 @@ def cmd_filter_noise(argv):
 
 # --- upstream watch (was .github/scripts/upstream-watch.py) ---
 
-WATCH_API = "https://_watch_api.github.com"
+WATCH_API = "https://api.github.com"
 WATCH_STATE_PATH = ".github/upstream-state.json"
 WATCH_TEST_BRANCH = "test"
 WATCH_BUILD_WORKFLOW = "build-ipq60xx.yml"
@@ -447,7 +447,7 @@ WATCH_BASE = {
 }
 WATCH_NSS = {
     "repo": "laipeng668/nss-packages",
-    "branch": "WATCH_NSS-12.5-K6.x",
+    "branch": "NSS-12.5-K6.x",
     "label": "WATCH_NSS feed (laipeng668/nss-packages)",
     # feeds.conf line: src-git nss_packages https://github.com/laipeng668/nss-packages.git^<sha>
     "feeds_re": re.compile(
@@ -548,11 +548,11 @@ def _watch_main():
         print("No upstream changes.")
         return 0
 
-    # 1. Fast-forward test to _watch_main.
-    main_ref = _watch_get_ref(repo_full, "_watch_main", token)
+    # 1. Fast-forward test to main.
+    main_ref = _watch_get_ref(repo_full, "main", token)
     main_sha = main_ref["object"]["sha"]
     _watch_update_ref(repo_full, WATCH_TEST_BRANCH, main_sha, token, force=True)
-    print(f"test branch synced to _watch_main {main_sha[:12]}")
+    print(f"test branch synced to main {main_sha[:12]}")
 
     # 2. If the WATCH_NSS feed moved, update its pin in feeds.conf on test.
     if nss_moved:
@@ -584,7 +584,7 @@ def _watch_main():
         "Upstream moved; a beta build was triggered automatically on "
         "the `test` branch (base_ref = latest upstream HEAD).",
         "",
-        "This is a beta only. It is not merged to _watch_main and does not "
+        "This is a beta only. It is not merged to main and does not "
         "affect stable. Flash and test it; merging to stable needs "
         "your confirmation after testing.",
         "",
