@@ -148,7 +148,7 @@ function zwrtUpdateTab() {
 				E('button', { 'class': 'btn cbi-button-action important', 'click': function() {
 					ui.hideModal();
 					status.textContent = T('Downloading...');
-					fs.exec('/usr/bin/wget', [ '-O', '/tmp/firmware.bin', (proxySel.value == 'custom' ? proxyCustom.value : proxySel.value) + asset.browser_download_url ])
+					fs.exec('/usr/sbin/zwrt-update', [ (proxySel.value == 'custom' ? proxyCustom.value : proxySel.value) + asset.browser_download_url ])
 					.then(function(res) {
 						if (res.code != 0) { status.textContent = T('Download failed.') + ' code ' + res.code + ' ' + (res.stderr || ''); return; }
 						status.textContent = T('Flashing, do not power off...');
