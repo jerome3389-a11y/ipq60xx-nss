@@ -152,7 +152,7 @@ function zwrtUpdateTab() {
 					.then(function(res) {
 						if (res.code != 0) { status.textContent = T('Download failed.') + ' code ' + res.code + ' ' + (res.stderr || ''); return; }
 						status.textContent = T('Flashing, do not power off...');
-						return fs.exec('/sbin/sysupgrade', [ '-v', '/tmp/firmware.bin' ]);
+						return fs.exec('/sbin/sysupgrade', [ '-v', '/tmp/firmware.bin' ]).then(function(r2) { if (r2.code != 0) status.textContent = T('Update failed.') + ' code ' + r2.code + ' ' + (r2.stderr || ''); });
 					}).catch(function(e) { status.textContent = T('Update failed.') + ' ' + (e.message || e); });
 				} }, [ T('Update now') ])
 			])
