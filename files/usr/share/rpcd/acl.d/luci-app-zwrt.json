@@ -50,6 +50,9 @@
 				],
 				"/proc/stat": [
 					"read"
+				],
+				"/tmp/zwrt-update.status": [
+					"read"
 				]
 			}
 		},
@@ -73,6 +76,9 @@
 					"exec"
 				],
 				"/etc/init.d/zwrt-boot": [
+					"exec"
+				],
+				"/usr/sbin/zwrt-update": [
 					"exec"
 				]
 			}
