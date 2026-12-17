@@ -1,7 +1,7 @@
 #!/bin/sh
 # $1=url; download in background, status in /tmp/zwrt-update.status
 [ "$2" = bg ] || { setsid "$0" "$1" bg "$2" </dev/null >/dev/null 2>&1 & exit 0; }
-mkdir /tmp/zwrt-update.lock 2>/dev/null || exit 0; trap "rmdir /tmp/zwrt-update.lock" EXIT
+mkdir /tmp/zwrt-update.lock 2>/dev/null || { echo "failed busy" > /tmp/zwrt-update.status; exit 1; }; trap "rmdir /tmp/zwrt-update.lock" EXIT
 rm -f /tmp/firmware.bin /tmp/zwrt-update.log
 echo downloading > /tmp/zwrt-update.status
 if wget -O /tmp/firmware.bin "$1" 2>/tmp/zwrt-update.log; then
