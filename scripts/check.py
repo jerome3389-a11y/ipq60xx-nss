@@ -143,6 +143,30 @@ def cmd_repo(argv):
         for aclname in re.findall(r'"(luci-app-[a-z0-9-]+)"', open(menup).read()):
             if not os.path.exists(f"files/usr/share/rpcd/acl.d/{aclname}.json"):
                 luci.append(f"{menup}: ACL {aclname} missing")
+
+    # Hard gate (2026-12-17): custom tab titles and verdict words must go
+    # through T() with the zh dictionary and document-lang fallback, the
+    # same way Service Trim does; _('Firmware Update') shipped English
+    # tab titles on all three projects, and CR/807 startup.js lagged JD.
+    flash_p = "files/www/luci-static/resources/view/system/flash.js"
+    startup_p = "files/www/luci-static/resources/view/system/startup.js"
+    for p, need, forbid in (
+        (flash_p, ["T('Firmware Update')", "document.documentElement.lang"],
+         ["_('Firmware Update')"]),
+        (startup_p, ["T('Service Trim')", "T(p[3])", "T('boot')",
+                     "T('running')", "document.documentElement.lang",
+                     '"unused":', '"used":', '"boot":', '"running":',
+                     '"enabled":', '"disabled":', '"yes":', '"no":'],
+         ["_('Service Trim')", "_(p[3])"]),
+    ):
+        if not os.path.exists(p):
+            luci.append(f"{p} missing (custom tab page gone)")
+            continue
+        t = open(p).read()
+        for s in need:
+            if s not in t: luci.append(f"{p}: i18n marker missing {s}")
+        for s in forbid:
+            if s in t: luci.append(f"{p}: custom string bypasses T(): {s}")
     report("luci", luci)
 
     rel = []
