@@ -185,7 +185,7 @@ jobs:
           path: openwrt/staging_dir
           key: ipq60xx-${{ env.DEVICE }}-staging-${{ env.FIRMWARE }}-${{ hashFiles('feeds.conf', 'configs/*.config') }}
           restore-keys: |
-            ipq60xx-${{ env.DEVICE }}-staging-
+            ipq60xx-${{ env.DEVICE }}-staging-${{ env.FIRMWARE }}-
 
       - name: Restore dl cache
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
@@ -193,7 +193,7 @@ jobs:
           path: openwrt/dl
           key: ipq60xx-${{ env.DEVICE }}-dl-${{ env.FIRMWARE }}-${{ hashFiles('feeds.conf', 'configs/*.config') }}
           restore-keys: |
-            ipq60xx-${{ env.DEVICE }}-dl-
+            ipq60xx-${{ env.DEVICE }}-dl-${{ env.FIRMWARE }}-
 
       # KNOWN-BENIGN WARNINGS (documented, not ignored — build #3 audit):
       # `feeds install -a` + `make defconfig` emit Makefile dependency
