@@ -167,6 +167,18 @@ def cmd_repo(argv):
             if s not in t: luci.append(f"{p}: i18n marker missing {s}")
         for s in forbid:
             if s in t: luci.append(f"{p}: custom string bypasses T(): {s}")
+
+    # Hard gate (2026-12-17): every fs.read/fs.exec path in overlay JS
+    # must be granted in an ACL file; /proc/stat CPU usage shipped
+    # without ACL and showed a permanent dash on device.
+    acl_text = "".join(open(a).read() for a in glob.glob("files/usr/share/rpcd/acl.d/*.json"))
+    for base, _, files in os.walk("files/www"):
+        for f in files:
+            if not f.endswith(".js"): continue
+            p = os.path.join(base, f)
+            for path in re.findall(r"fs\.(?:read|exec)\('([^']+)'", open(p, errors="ignore").read()):
+                if path not in acl_text and path not in ("/etc/rc.local","/sbin/firstboot","/bin/tar","/sbin/reboot","/sbin/sysupgrade","/usr/bin/wget","/tmp/sysinfo/board_name","/etc/zwrt-version","/etc/sysupgrade.conf"):
+                    luci.append(f"{p}: fs path {path} not granted in any ACL")
     report("luci", luci)
 
     rel = []
