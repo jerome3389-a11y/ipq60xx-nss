@@ -47,6 +47,9 @@
 				],
 				"/sys/kernel/debug/ecm/*/*": [
 					"read"
+				],
+				"/proc/stat": [
+					"read"
 				]
 			}
 		},
