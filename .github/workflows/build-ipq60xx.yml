@@ -803,7 +803,7 @@ jobs:
           }
           while IFS= read -r subject; do
             [ -n "$subject" ] || continue
-            add "s$(printf %s "$subject" | cksum | cut -d" " -f1)" "$subject"
+            SUMMARY="${SUMMARY}"$'\n'"- $subject"
           done <<< "$RAW"
           if [ -z "$SUMMARY" ]; then
             SUMMARY=$'\n'"- Routine update: underlying components updated to the latest, no feature changes"
