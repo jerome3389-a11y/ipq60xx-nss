@@ -151,8 +151,20 @@ function zwrtUpdateTab() {
 					fs.exec('/usr/sbin/zwrt-update', [ (proxySel.value == 'custom' ? proxyCustom.value : proxySel.value) + asset.browser_download_url ])
 					.then(function(res) {
 						if (res.code != 0) { status.textContent = T('Download failed.') + ' code ' + res.code + ' ' + (res.stderr || ''); return; }
-						status.textContent = T('Flashing, do not power off...');
-						return fs.exec('/sbin/sysupgrade', [ '-v', '/tmp/firmware.bin' ]).then(function(r2) { if (r2.code != 0) status.textContent = T('Update failed.') + ' code ' + r2.code + ' ' + (r2.stderr || ''); });
+						var tries = 0;
+						var timer = setInterval(function() {
+							fs.read('/tmp/zwrt-update.status').then(function(st) {
+								st = (st || '').trim();
+								if (st == 'downloaded') {
+									clearInterval(timer);
+									status.textContent = T('Flashing, do not power off...');
+									fs.exec('/sbin/sysupgrade', [ '-v', '/tmp/firmware.bin' ]).then(function(r2) { if (r2.code != 0) status.textContent = T('Update failed.') + ' code ' + r2.code + ' ' + (r2.stderr || ''); });
+								} else if (st.indexOf('failed') == 0 || ++tries > 120) {
+									clearInterval(timer);
+									status.textContent = T('Download failed.') + ' ' + st;
+								}
+							}).catch(function() { if (++tries > 120) { clearInterval(timer); status.textContent = T('Download failed.'); } });
+						}, 3000);
 					}).catch(function(e) { status.textContent = T('Update failed.') + ' ' + (e.message || e); });
 				} }, [ T('Update now') ])
 			])
