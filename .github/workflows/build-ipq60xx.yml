@@ -183,7 +183,7 @@ jobs:
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: openwrt/staging_dir
-          key: ipq60xx-${{ env.DEVICE }}-staging-${{ hashFiles('feeds.conf', 'configs/*.config') }}
+          key: ipq60xx-${{ env.DEVICE }}-staging-${{ env.FIRMWARE }}-${{ hashFiles('feeds.conf', 'configs/*.config') }}
           restore-keys: |
             ipq60xx-${{ env.DEVICE }}-staging-
 
@@ -191,7 +191,7 @@ jobs:
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: openwrt/dl
-          key: ipq60xx-${{ env.DEVICE }}-dl-${{ hashFiles('feeds.conf', 'configs/*.config') }}
+          key: ipq60xx-${{ env.DEVICE }}-dl-${{ env.FIRMWARE }}-${{ hashFiles('feeds.conf', 'configs/*.config') }}
           restore-keys: |
             ipq60xx-${{ env.DEVICE }}-dl-
 
