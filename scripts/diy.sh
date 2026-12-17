@@ -290,9 +290,9 @@ ensure_rc_command 'mount -o remount,noatime,nodiratime /'
 
 echo "=== DIY OK ==="
 
-# Default SSID: mac80211.sh generates ImmortalWrt/OpenWrt; rename so
+# Default SSID: mac80211.uc generates ImmortalWrt/OpenWrt; rename so
 # the first broadcast is already ZWRT (zwrt-boot preset refines later).
 f=$(find package -path '*lib/wifi/mac80211.uc' | head -1)
 [ -n "$f" ] || { echo 'FAIL mac80211.uc not found'; exit 1; }
 sed -i 's/ImmortalWrt/ZWRT/g; s/OpenWrt/ZWRT/g' "$f"
-grep -q ImmortalWrt "$f" && { echo 'FAIL default SSID still ImmortalWrt'; exit 1; } || true
+grep -qE 'ImmortalWrt|OpenWrt' "$f" && { echo 'FAIL default SSID remains'; exit 1; }; grep -q ZWRT "$f" || { echo 'FAIL SSID ZWRT missing'; exit 1; }
