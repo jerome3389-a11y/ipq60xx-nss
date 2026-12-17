@@ -438,7 +438,7 @@ jobs:
             echo "$BVER" > files/etc/zwrt-version
             echo "=== BAKED VERSION: $BVER ==="
             chmod +x files/etc/uci-defaults/* 2>/dev/null || true
-            chmod +x files/etc/init.d/* 2>/dev/null || true
+            chmod +x files/etc/init.d/* files/usr/sbin/* 2>/dev/null || true
             # /etc/shadow must not be world-readable in the image.
             chmod 0600 files/etc/shadow 2>/dev/null || true
           fi
