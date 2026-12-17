@@ -62,7 +62,9 @@ def cmd_repo(argv):
     for line in git("ls-files", "-s").stdout.splitlines():
         mode, path = line.split()[0], line.split("\t")[1]
         if (path.startswith("files/etc/init.d/") or
-            path.startswith("files/etc/uci-defaults/")) and mode != "100755":
+            path.startswith("files/etc/uci-defaults/") or
+            path.startswith("files/etc/hotplug.d/") or
+            path.startswith("files/usr/sbin/")) and mode != "100755":
             modes.append(f"not executable in git ({mode}): {path}")
     report("modes", modes)
     shell = []
