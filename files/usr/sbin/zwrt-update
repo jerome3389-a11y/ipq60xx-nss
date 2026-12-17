@@ -1,9 +1,10 @@
 #!/bin/sh
 # $1=url; download in background, status in /tmp/zwrt-update.status
-[ "$2" = bg ] || { nohup "$0" "$1" bg >/dev/null 2>&1 & exit 0; }
+[ "$2" = bg ] || { nohup "$0" "$1" bg "$2" >/dev/null 2>&1 & exit 0; }
 rm -f /tmp/firmware.bin /tmp/zwrt-update.log
 echo downloading > /tmp/zwrt-update.status
 if wget -O /tmp/firmware.bin "$1" 2>/tmp/zwrt-update.log; then
+  if [ -n "$3" ]; then echo "$3  /tmp/firmware.bin" | sha256sum -c - >>/tmp/zwrt-update.log 2>&1 || { echo "failed checksum" > /tmp/zwrt-update.status; exit 1; }; fi
   echo downloaded > /tmp/zwrt-update.status
 else
   echo "failed download $?" > /tmp/zwrt-update.status
