@@ -163,7 +163,7 @@ function zwrtUpdateTab() {
 								}
 							}).catch(function() { if (++tries > 120) { clearInterval(timer); status.textContent = T('Download failed.'); } });
 						}, 3000);
-					}).catch(function(e) { status.textContent = T('Update failed.') + ' ' + (e.message || e); });
+					}).catch(function() { status.textContent = T('Flashing, do not power off...'); });
 				} }, [ T('Update now') ])
 			])
 		]);
