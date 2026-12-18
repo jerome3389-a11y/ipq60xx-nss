@@ -155,10 +155,8 @@ function zwrtUpdateTab() {
 						var timer = setInterval(function() {
 							fs.read('/tmp/zwrt-update.status').then(function(st) {
 								st = (st || '').trim();
-								if (st == 'downloaded') {
-									clearInterval(timer);
+								if (st == 'flashing' || st == 'testing') {
 									status.textContent = T('Flashing, do not power off...');
-									fs.exec('/sbin/sysupgrade', [ '--test', '/tmp/firmware.bin' ]).then(function(rt) { if (rt.code != 0) { status.textContent = T('Update failed.') + ' test ' + rt.code; return; } return fs.exec('/sbin/sysupgrade', [ '-v', '/tmp/firmware.bin' ]); }).then(function(r2) { if (r2 && r2.code != 0) status.textContent = T('Update failed.') + ' code ' + r2.code + ' ' + (r2.stderr || ''); });
 								} else if (st.indexOf('failed') == 0 || ++tries > 120) {
 									clearInterval(timer);
 									status.textContent = T('Download failed.') + ' ' + st;
@@ -324,7 +322,6 @@ return view.extend({
 					.then(function(res) { return [ reply, res ]; });
 			}, this, ev.target))
 			.then(L.bind(function(btn, reply) {
-				return fs.exec('/sbin/sysupgrade', [ '--test', '/tmp/firmware.bin' ])
 					.then(function(res) { reply.push(res); return reply; });
 			}, this, ev.target))
 			.then(L.bind(function(btn, res) {
