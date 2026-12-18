@@ -55,6 +55,7 @@ JDCloud/京东云 AX1800 亚瑟（RE-SS-01）/ AX6600 雅典娜（RE-CS-02）的
 
 | 已知问题 | 严重程度 | 影响范围 |
 |---|---|---|
+| 在线更新检测正常，在线升级 XHR 超时（后台脚本修复已推，未实机验证） | 中 | 在线升级 |
 | `block: unable to load configuration (fstab: Entry not found)` | 无 | 日志 |
 | `hostapd: rmdir[ctrl_interface=/var/run/hostapd]: Permission denied`，netifd 建目录、hostapd 降权后删不掉 | 无 | 日志；WiFi 不受影响 |
 | `procd: Got unexpected signal 1`，SIGHUP 重载信号 | 无 | 日志 |
