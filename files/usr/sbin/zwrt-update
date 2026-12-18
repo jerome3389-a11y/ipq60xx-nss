@@ -1,16 +1,43 @@
 #!/bin/sh
-# $1=url $2=digest; background: download, checksum, test, flash. Status in /tmp/zwrt-update.status
-[ "$3" = bg ] || { echo starting > /tmp/zwrt-update.status; setsid "$0" "$1" "$2" bg </dev/null >/dev/null 2>&1 & exit 0; }
-mkdir /tmp/zwrt-update.lock 2>/dev/null || { echo "failed busy" > /tmp/zwrt-update.status; exit 1; }
-trap "rmdir /tmp/zwrt-update.lock" EXIT
-rm -f /tmp/firmware.bin /tmp/zwrt-update.log
-echo downloading > /tmp/zwrt-update.status
-wget -O /tmp/firmware.bin "$1" 2>/tmp/zwrt-update.log || { echo "failed download $?" > /tmp/zwrt-update.status; exit 1; }
-echo verifying > /tmp/zwrt-update.status
-[ -n "$2" ] || { echo "failed no-digest" > /tmp/zwrt-update.status; exit 1; }
-echo "$2  /tmp/firmware.bin" | sha256sum -c - >>/tmp/zwrt-update.log 2>&1 || { echo "failed checksum" > /tmp/zwrt-update.status; exit 1; }
-echo testing > /tmp/zwrt-update.status
-/sbin/sysupgrade --test /tmp/firmware.bin >>/tmp/zwrt-update.log 2>&1 || { echo "failed test $?" > /tmp/zwrt-update.status; exit 1; }
-echo flashing > /tmp/zwrt-update.status
-/sbin/sysupgrade -v /tmp/firmware.bin >>/tmp/zwrt-update.log 2>&1
-echo "failed flash $?" > /tmp/zwrt-update.status
+# $1=url $2=digest $3=expected-size; launcher claims lock, spawns worker
+# detached with all descriptors redirected, returns immediately.
+# Worker: download, checksum, test, flash. Status: /tmp/zwrt-update.status
+# Log: /tmp/zwrt-update.log
+STATUS=/tmp/zwrt-update.status
+LOG=/tmp/zwrt-update.log
+LOCK=/tmp/zwrt-update.lock
+
+if [ "$4" != bg ]; then
+	if ! mkdir "$LOCK" 2>/dev/null; then
+		pid=$(cat "$LOCK/pid" 2>/dev/null)
+		if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+			echo "failed busy" > "$STATUS"; exit 1
+		fi
+		rm -rf "$LOCK"
+		mkdir "$LOCK" 2>/dev/null || { echo "failed busy" > "$STATUS"; exit 1; }
+	fi
+	echo starting > "$STATUS"
+	: > "$LOG"
+	"$0" "$1" "$2" "$3" bg </dev/null >>"$LOG" 2>&1 &
+	echo $! > "$LOCK/pid"
+	exit 0
+fi
+
+trap 'rm -rf "$LOCK"' EXIT
+rm -f /tmp/firmware.bin
+free_kb=$(df -k /tmp | awk 'NR==2{print $4}')
+need_kb=$(( ${3:-0} / 1024 + 8192 ))
+if [ -n "$free_kb" ] && [ "$free_kb" -lt "$need_kb" ]; then
+	echo "failed no-space ${free_kb}kB-free" > "$STATUS"; exit 1
+fi
+echo downloading > "$STATUS"
+wget -O /tmp/firmware.bin "$1" >>"$LOG" 2>&1 || { echo "failed download $?" > "$STATUS"; exit 1; }
+echo verifying > "$STATUS"
+[ -n "$2" ] || { echo "failed no-digest" > "$STATUS"; exit 1; }
+echo "$2  /tmp/firmware.bin" | sha256sum -c - >>"$LOG" 2>&1 || { echo "failed checksum" > "$STATUS"; exit 1; }
+echo testing > "$STATUS"
+/sbin/sysupgrade --test /tmp/firmware.bin >>"$LOG" 2>&1 || { echo "failed test $?" > "$STATUS"; exit 1; }
+echo flashing > "$STATUS"
+/sbin/sysupgrade -v /tmp/firmware.bin >>"$LOG" 2>&1
+rc=$?
+[ "$rc" = 0 ] && echo done > "$STATUS" || echo "failed flash $rc" > "$STATUS"
