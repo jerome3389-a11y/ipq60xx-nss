@@ -1,0 +1,76 @@
+From: Christopher Griffin <christophergriffin05@gmail.com>
+Subject: [PATCH] wifi: ath11k: don't report firmware-dropped TX frames as failed
+
+Adapted by ZWRT to the NSS completion path (ts.status, rel_status):
+firmware-dropped frames (CMD_REMOVE_MPDU/AGED_FRAMES) are freed
+without a mac80211 TX status, and wifi_acked_valid is cleared on the
+stats_disable path, so tx_failed no longer counts frames never sent.
+Upstream: lore.kernel.org 2026-11-06, unmerged. Trial for old-device
+'excessive missing ACKs' disconnects.
+
+--- a/drivers/net/wireless/ath/ath11k/dp_tx.c
++++ b/drivers/net/wireless/ath/ath11k/dp_tx.c
+@@ -738,7 +738,9 @@
+ 	/* Free skb here if stats is disabled */
+ 	if (ab->stats_disable && !(flags & ATH11K_SKB_TX_STATUS)) {
+ 		if (msdu->destructor) {
+-			msdu->wifi_acked_valid = 1;
++			msdu->wifi_acked_valid =
++				rel_status != HAL_WBM_TQM_REL_REASON_CMD_REMOVE_MPDU &&
++				rel_status != HAL_WBM_TQM_REL_REASON_CMD_REMOVE_AGED_FRAMES;
+ 			msdu->wifi_acked = rel_status == HAL_WBM_TQM_REL_REASON_FRAME_ACKED;
+ 		}
+ 		if (skb_has_frag_list(msdu)) {
+@@ -770,22 +772,39 @@
+ 	/* skip tx rate update from ieee80211_status*/
+ 	info->status.rates[0].idx = -1;
+ 
+-	if (ts.status == HAL_WBM_TQM_REL_REASON_FRAME_ACKED &&
+-	    !(info->flags & IEEE80211_TX_CTL_NO_ACK)) {
+-		info->flags |= IEEE80211_TX_STAT_ACK;
+-		info->status.ack_signal = ts.ack_rssi;
+-
+-		if (!test_bit(WMI_TLV_SERVICE_HW_DB2DBM_CONVERSION_SUPPORT,
+-			      ab->wmi_ab.svc_map))
+-			info->status.ack_signal += ATH11K_DEFAULT_NOISE_FLOOR;
++	switch (ts.status) {
++	case HAL_WBM_TQM_REL_REASON_FRAME_ACKED:
++		if (!(info->flags & IEEE80211_TX_CTL_NO_ACK)) {
++			info->flags |= IEEE80211_TX_STAT_ACK;
++			info->status.ack_signal = ts.ack_rssi;
++
++			if (!test_bit(WMI_TLV_SERVICE_HW_DB2DBM_CONVERSION_SUPPORT,
++				      ab->wmi_ab.svc_map))
++				info->status.ack_signal += ATH11K_DEFAULT_NOISE_FLOOR;
+ 
+-		info->status.flags |= IEEE80211_TX_STATUS_ACK_SIGNAL_VALID;
++			info->status.flags |= IEEE80211_TX_STATUS_ACK_SIGNAL_VALID;
++		}
++		break;
++	case HAL_WBM_TQM_REL_REASON_CMD_REMOVE_TX:
++		if (info->flags & IEEE80211_TX_CTL_NO_ACK) {
++			info->flags |= IEEE80211_TX_STAT_NOACK_TRANSMITTED;
++			break;
++		}
++		fallthrough;
++	case HAL_WBM_TQM_REL_REASON_CMD_REMOVE_MPDU:
++	case HAL_WBM_TQM_REL_REASON_CMD_REMOVE_AGED_FRAMES:
++		/* The firmware dropped the frame itself (for example when the
++		 * peer's queue was full); it was not lost on the air, so do
++		 * not report it to mac80211 as a failed transmission.
++		 */
++		ieee80211_free_txskb(ar->hw, msdu);
++		return;
++	default:
++		ath11k_dbg(ab, ATH11K_DBG_DP_TX, "tx frame is not acked status %d\n",
++			   ts.status);
++		break;
+ 	}
+ 
+-	if (ts.status == HAL_WBM_TQM_REL_REASON_CMD_REMOVE_TX &&
+-	    (info->flags & IEEE80211_TX_CTL_NO_ACK))
+-		info->flags |= IEEE80211_TX_STAT_NOACK_TRANSMITTED;
+-
+ 	if (unlikely(ath11k_debugfs_is_extd_tx_stats_enabled(ar)) ||
+ 	    ab->hw_params.single_pdev_only) {
+ 		if (ts.flags & HAL_TX_STATUS_FLAGS_FIRST_MSDU) {
