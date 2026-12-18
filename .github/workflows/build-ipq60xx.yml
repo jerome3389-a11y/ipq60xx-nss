@@ -289,6 +289,14 @@ jobs:
           test -f "patches/$P" || { echo "::error::Missing patch file: patches/$P" >&2; exit 1; }
           cp "patches/$P" "$ATH11K_DIR/$P"
           ls -l "$ATH11K_DIR"/998-ath11k-*.patch
+          # TQM firmware-drop patch applies after NSS patches (335
+          # rewrites the completion path it touches).
+          NSS_ATH11K_DIR="openwrt/package/kernel/mac80211/patches/nss/ath11k"
+          [ -d "$NSS_ATH11K_DIR" ] || { echo "::error::nss ath11k patch dir missing: $NSS_ATH11K_DIR" >&2; exit 1; }
+          P=999-ath11k-tqm-fw-drops.patch
+          test -f "patches/$P" || { echo "::error::Missing patch file: patches/$P" >&2; exit 1; }
+          cp "patches/$P" "$NSS_ATH11K_DIR/$P"
+          ls -l "$NSS_ATH11K_DIR/$P"
           # ZWRT USB speed override kernel patch (dwc3)
           KPATCH_DIR="openwrt/target/linux/qualcommax/patches-6.18"
           mkdir -p "$KPATCH_DIR"
