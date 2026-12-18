@@ -148,34 +148,37 @@ function zwrtUpdateTab() {
 				E('button', { 'class': 'btn cbi-button-action important', 'click': function() {
 					ui.hideModal();
 					status.textContent = T('Downloading...');
-					fs.exec('/usr/sbin/zwrt-update', [ (proxySel.value == 'custom' ? proxyCustom.value : proxySel.value) + asset.browser_download_url, (asset.digest || '').replace('sha256:', '') ])
+					var tries = 0;
+					var timer = setInterval(function() {
+						fs.read('/tmp/zwrt-update.status').then(function(st) {
+							st = (st || '').trim();
+							if (st == 'flashing' || st == 'done') {
+								clearInterval(timer);
+								ui.showModal(T('Flashing, do not power off...'), [ E('p', { 'class': 'spinning' }, T('Flashing, do not power off...')) ]);
+								ui.awaitReconnect(window.location.host, '192.168.1.1', 'zwrt.lan');
+							} else if (st == 'testing') {
+								status.textContent = T('Flashing, do not power off...');
+							} else if (st == 'downloading' || st == 'starting') {
+								fs.stat('/tmp/firmware.bin').then(function(f) {
+									var pct = asset.size ? Math.min(100, Math.round(f.size * 100 / asset.size)) : 0;
+									status.textContent = T('Downloading...') + ' ' + (f.size/1048576).toFixed(1) + ' / ' + (asset.size/1048576).toFixed(1) + ' MiB (' + pct + '%)';
+								}).catch(function() {});
+								if (++tries > 200) { clearInterval(timer); status.textContent = T('Download failed.'); }
+							} else if (st == 'verifying') {
+								status.textContent = T('Verifying...');
+							} else if (st.indexOf('failed') == 0 || ++tries > 200) {
+								clearInterval(timer);
+								fs.read('/tmp/zwrt-update.log').then(function(log) {
+									var tail = (log || '').trim().split('\n').slice(-3).join(' ');
+									status.textContent = T('Download failed.') + ' ' + st + (tail ? ' - ' + tail : '');
+								}).catch(function() { status.textContent = T('Download failed.') + ' ' + st; });
+							}
+						}).catch(function() { if (++tries > 200) { clearInterval(timer); status.textContent = T('Download failed.'); } });
+					}, 3000);
+					fs.exec('/usr/sbin/zwrt-update', [ (proxySel.value == 'custom' ? proxyCustom.value : proxySel.value) + asset.browser_download_url, (asset.digest || '').replace('sha256:', ''), String(asset.size || 0) ])
 					.then(function(res) {
-						if (res.code != 0) { status.textContent = T('Download failed.') + ' code ' + res.code + ' ' + (res.stderr || ''); return; }
-						var tries = 0;
-						var timer = setInterval(function() {
-							fs.read('/tmp/zwrt-update.status').then(function(st) {
-								st = (st || '').trim();
-								if (st == 'flashing') {
-									clearInterval(timer);
-									ui.showModal(T('Flashing, do not power off...'), [ E('p', { 'class': 'spinning' }, T('Flashing, do not power off...')) ]);
-									ui.awaitReconnect(window.location.host, '192.168.1.1', 'zwrt.lan');
-								} else if (st == 'testing') {
-									status.textContent = T('Flashing, do not power off...');
-								} else if (st == 'downloading' || st == 'starting') {
-									fs.stat('/tmp/firmware.bin').then(function(f) {
-										var pct = asset.size ? Math.min(100, Math.round(f.size * 100 / asset.size)) : 0;
-										status.textContent = T('Downloading...') + ' ' + (f.size/1048576).toFixed(1) + ' / ' + (asset.size/1048576).toFixed(1) + ' MiB (' + pct + '%)';
-									}).catch(function() {});
-									if (++tries > 200) { clearInterval(timer); status.textContent = T('Download failed.'); }
-								} else if (st == 'verifying') {
-									status.textContent = T('Verifying...');
-								} else if (st.indexOf('failed') == 0 || ++tries > 200) {
-									clearInterval(timer);
-									status.textContent = T('Download failed.') + ' ' + st;
-								}
-							}).catch(function() { if (++tries > 120) { clearInterval(timer); status.textContent = T('Download failed.'); } });
-						}, 3000);
-					}).catch(function() { status.textContent = T('Flashing, do not power off...'); });
+						if (res.code != 0) { clearInterval(timer); status.textContent = T('Download failed.') + ' code ' + res.code + ' ' + (res.stderr || ''); }
+					}).catch(function() { /* launch ack lost; polling continues */ });
 				} }, [ T('Update now') ])
 			])
 		]);
