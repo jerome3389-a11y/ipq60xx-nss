@@ -55,6 +55,8 @@ Produced upstream and not patched by this project. Severity: none = log noise on
 
 | Known issue | Severity | Scope |
 |---|---|---|
+| `block: unable to load configuration (fstab: Entry not found)` | 无 | 日志 |
+| `block: unable to load configuration (fstab: Entry not found)` | none | log |
 | `hostapd: rmdir[ctrl_interface=/var/run/hostapd]: Permission denied`: netifd creates the directory, unprivileged hostapd cannot remove it | none | log only; WiFi unaffected |
 | `procd: Got unexpected signal 1`: SIGHUP reload | none | log only |
 | USB phy `supply ... not found, using dummy regulator`: upstream DTS declares no supplies | none | log only; USB works |
