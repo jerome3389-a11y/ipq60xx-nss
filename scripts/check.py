@@ -43,20 +43,11 @@ def cmd_repo(argv):
     report("image", img)
     def git(*args):
         return subprocess.run(["git", *args], capture_output=True, text=True)
-    git("fetch", "--quiet", "origin", "main", "test")
+    git("fetch", "--quiet", "origin", "main")
     def tree(ref):
         r = git("ls-tree", "-r", "--name-only", ref)
         return set(r.stdout.split()) if r.returncode == 0 else None
-    main, test = tree("origin/main"), tree("origin/test")
-    br = []
-    if main is None or test is None:
-        br.append("cannot list origin/main or origin/test")
-    else:
-        if main - test: br.append(f"files only on main: {sorted(main - test)}")
-        if test - main: br.append(f"files only on test: {sorted(test - main)}")
-        differ = set(git("diff", "--name-only", "origin/main", "origin/test").stdout.split())
-        differ -= {"feeds.conf", ".github/upstream-state.json"}
-        if differ: br.append(f"main/test content differs: {sorted(differ)}")
+    br = [] if tree("origin/main") else ["cannot list origin/main"]
     report("branches", br)
     modes = []
     for line in git("ls-files", "-s").stdout.splitlines():
@@ -439,7 +430,7 @@ def cmd_filter_noise(argv):
 
 WATCH_API = "https://api.github.com"
 WATCH_STATE_PATH = ".github/upstream-state.json"
-WATCH_TEST_BRANCH = "test"
+WATCH_BRANCH = "main"
 WATCH_BUILD_WORKFLOW = "build-ipq60xx.yml"
 
 WATCH_BASE = {
@@ -550,45 +541,26 @@ def _watch_main():
         print("No upstream changes.")
         return 0
 
-    # 1. Fast-forward test to main.
-    main_ref = _watch_get_ref(repo_full, "main", token)
-    main_sha = main_ref["object"]["sha"]
-    _watch_update_ref(repo_full, WATCH_TEST_BRANCH, main_sha, token, force=True)
-    print(f"test branch synced to main {main_sha[:12]}")
-
-    # 2. If the WATCH_NSS feed moved, update its pin in feeds.conf on test.
-    if nss_moved:
-        fc = _watch_get_file(repo_full, "feeds.conf", WATCH_TEST_BRANCH, token)
-        content = base64.b64decode(fc["content"]).decode()
-        new_content, n = WATCH_NSS["feeds_re"].subn(r"\g<1>" + new_nss, content)
-        if n != 1:
-            print("feeds.conf WATCH_NSS pin pattern not found; aborting.",
-                  file=sys.stderr)
-            return 1
-        _watch_put_file(repo_full, "feeds.conf", WATCH_TEST_BRANCH, new_content,
-                 fc["sha"],
-                 f"Upstream watch: WATCH_NSS feed pin -> {new_nss[:12]}", token)
-        print(f"feeds.conf WATCH_NSS pin updated to {new_nss[:12]} on test")
-
-    # 3. Dispatch the build on test with the new base HEAD.
+    # Dispatch beta on main with new upstream HEADs; pins in repo unchanged.
     dispatch = _watch_api(
         "POST",
         f"{WATCH_API}/repos/{repo_full}/actions/workflows/{WATCH_BUILD_WORKFLOW}/dispatches",
         token,
-        {"ref": WATCH_TEST_BRANCH, "inputs": {
+        {"ref": WATCH_BRANCH, "inputs": {
+            "channel": "beta", "nss_ref": new_nss,
             "device": "all", "firmware": "12.5",
             "base_ref": new_base,
         }})
-    print("Build dispatched on test with base_ref", new_base[:12])
+    print("Beta dispatched on main with base_ref", new_base[:12])
 
     # 4. Open an Issue listing the upstream changes.
     lines = [
-        "Upstream moved; a beta build was triggered automatically on "
-        "the `test` branch (base_ref = latest upstream HEAD).",
+        "Upstream moved; a beta prerelease build was triggered "
+        "automatically on `main` (channel=beta, latest upstream HEADs).",
         "",
-        "This is a beta only. It is not merged to main and does not "
-        "affect stable. Flash and test it; merging to stable needs "
-        "your confirmation after testing.",
+        "This is a beta prerelease only; stable pins are unchanged. "
+        "Flash and test it; updating the stable pins needs your "
+        "confirmation after testing.",
         "",
     ]
     if base_moved:
@@ -599,7 +571,7 @@ def _watch_main():
         lines.append("")
     if nss_moved:
         lines.append(f"## {WATCH_NSS['label']}")
-        lines.append(f"{old_nss[:12]} -> {new_nss[:12]} (feeds.conf pin updated on test)")
+        lines.append(f"{old_nss[:12]} -> {new_nss[:12]} (beta built with this NSS HEAD)")
         for c in _watch_commits_between(WATCH_NSS["repo"], old_nss, new_nss, token):
             lines.append(f"- {c['date']} `{c['sha']}` {c['msg']} ({c['url']})")
         lines.append("")
