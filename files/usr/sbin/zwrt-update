@@ -6,6 +6,7 @@ trap "rmdir /tmp/zwrt-update.lock" EXIT
 rm -f /tmp/firmware.bin /tmp/zwrt-update.log
 echo downloading > /tmp/zwrt-update.status
 wget -O /tmp/firmware.bin "$1" 2>/tmp/zwrt-update.log || { echo "failed download $?" > /tmp/zwrt-update.status; exit 1; }
+echo verifying > /tmp/zwrt-update.status
 [ -n "$2" ] || { echo "failed no-digest" > /tmp/zwrt-update.status; exit 1; }
 echo "$2  /tmp/firmware.bin" | sha256sum -c - >>/tmp/zwrt-update.log 2>&1 || { echo "failed checksum" > /tmp/zwrt-update.status; exit 1; }
 echo testing > /tmp/zwrt-update.status
