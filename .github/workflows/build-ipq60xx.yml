@@ -73,6 +73,7 @@ jobs:
           # previous release tag, which needs the tag's commit (and
           # all older commits) present in the clone.
           fetch-depth: 0
+          fetch-tags: true
 
       - name: Check repository consistency
         run: |
@@ -662,6 +663,7 @@ jobs:
           # previous release tag, which needs the tag's commit (and
           # all older commits) present in the clone.
           fetch-depth: 0
+          fetch-tags: true
 
       - name: Download build artifacts
         run: |
