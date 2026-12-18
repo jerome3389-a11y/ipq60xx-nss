@@ -23,7 +23,7 @@ if [ "$4" != bg ]; then
 	exit 0
 fi
 
-trap 'rm -rf "$LOCK"' EXIT
+trap 'rm -rf "$LOCK"; [ "$KEEP" = 1 ] || rm -f /tmp/firmware.bin' EXIT
 rm -f /tmp/firmware.bin
 free_kb=$(df -k /tmp | awk 'NR==2{print $4}')
 need_kb=$(( ${3:-0} / 1024 + 8192 ))
@@ -37,7 +37,8 @@ echo verifying > "$STATUS"
 echo "$2  /tmp/firmware.bin" | sha256sum -c - >>"$LOG" 2>&1 || { echo "failed checksum" > "$STATUS"; exit 1; }
 echo testing > "$STATUS"
 /sbin/sysupgrade --test /tmp/firmware.bin >>"$LOG" 2>&1 || { echo "failed test $?" > "$STATUS"; exit 1; }
+KEEP=1
 echo flashing > "$STATUS"
 /sbin/sysupgrade -v /tmp/firmware.bin >>"$LOG" 2>&1
 rc=$?
-[ "$rc" = 0 ] && echo done > "$STATUS" || echo "failed flash $rc" > "$STATUS"
+[ "$rc" = 0 ] && echo done > "$STATUS" || { KEEP=0; echo "failed flash $rc" > "$STATUS"; }
