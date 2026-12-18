@@ -155,7 +155,11 @@ function zwrtUpdateTab() {
 						var timer = setInterval(function() {
 							fs.read('/tmp/zwrt-update.status').then(function(st) {
 								st = (st || '').trim();
-								if (st == 'flashing' || st == 'testing') {
+								if (st == 'flashing') {
+									clearInterval(timer);
+									ui.showModal(T('Flashing, do not power off...'), [ E('p', { 'class': 'spinning' }, T('Flashing, do not power off...')) ]);
+									ui.awaitReconnect(window.location.host, '192.168.1.1', 'zwrt.lan');
+								} else if (st == 'testing') {
 									status.textContent = T('Flashing, do not power off...');
 								} else if (st.indexOf('failed') == 0 || ++tries > 120) {
 									clearInterval(timer);
