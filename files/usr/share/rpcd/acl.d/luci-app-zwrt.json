@@ -53,6 +53,9 @@
 				],
 				"/tmp/zwrt-update.status": [
 					"read"
+				],
+				"/tmp/firmware.bin": [
+					"stat"
 				]
 			}
 		},
