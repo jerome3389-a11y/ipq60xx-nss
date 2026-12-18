@@ -161,7 +161,15 @@ function zwrtUpdateTab() {
 									ui.awaitReconnect(window.location.host, '192.168.1.1', 'zwrt.lan');
 								} else if (st == 'testing') {
 									status.textContent = T('Flashing, do not power off...');
-								} else if (st.indexOf('failed') == 0 || ++tries > 120) {
+								} else if (st == 'downloading' || st == 'starting') {
+									fs.stat('/tmp/firmware.bin').then(function(f) {
+										var pct = asset.size ? Math.min(100, Math.round(f.size * 100 / asset.size)) : 0;
+										status.textContent = T('Downloading...') + ' ' + (f.size/1048576).toFixed(1) + ' / ' + (asset.size/1048576).toFixed(1) + ' MiB (' + pct + '%)';
+									}).catch(function() {});
+									if (++tries > 200) { clearInterval(timer); status.textContent = T('Download failed.'); }
+								} else if (st == 'verifying') {
+									status.textContent = T('Verifying...');
+								} else if (st.indexOf('failed') == 0 || ++tries > 200) {
 									clearInterval(timer);
 									status.textContent = T('Download failed.') + ' ' + st;
 								}
