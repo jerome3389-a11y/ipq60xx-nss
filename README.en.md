@@ -56,8 +56,10 @@ Produced upstream and not patched by this project. Severity: none = log noise on
 | Known issue | Severity | Scope |
 |---|---|---|
 | Online update check works, online upgrade XHR timeout (background-script fix pushed, not device-verified) | medium | online upgrade |
+| Old devices WiFi disconnect `excessive missing ACKs`, new devices fine; multicast-to-unicast, 802.11k/v, channel, interference excluded; suspected ath11k closed firmware compatibility, unfixable | low | old device WiFi |
 | `block: unable to load configuration (fstab: Entry not found)` | 无 | 日志 |
 | Online update check works, online upgrade XHR timeout (background-script fix pushed, not device-verified) | medium | online upgrade |
+| Old devices WiFi disconnect `excessive missing ACKs`, new devices fine; multicast-to-unicast, 802.11k/v, channel, interference excluded; suspected ath11k closed firmware compatibility, unfixable | low | old device WiFi |
 | `block: unable to load configuration (fstab: Entry not found)` | none | log |
 | `hostapd: rmdir[ctrl_interface=/var/run/hostapd]: Permission denied`: netifd creates the directory, unprivileged hostapd cannot remove it | none | log only; WiFi unaffected |
 | `procd: Got unexpected signal 1`: SIGHUP reload | none | log only |
