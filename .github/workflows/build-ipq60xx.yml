@@ -44,6 +44,11 @@ on:
         options:
           - "12.5"
           - "12.2"
+      nss_ref:
+        description: "NSS feed commit override for beta (empty = pinned)"
+        required: false
+        default: ""
+        type: string
       base_ref:
         description: "laipeng668/immortalwrt openwrt-25.12 commit to build from (default = pinned commit; only override for testing)"
         required: false
@@ -172,6 +177,7 @@ jobs:
           # workspace has no feeds.conf. CR880X does cd openwrt first
           # and then cp ../feeds.conf feeds.conf — same file, other cwd.)
           cp feeds.conf openwrt/feeds.conf
+          if [ -n "${{ inputs.nss_ref }}" ]; then sed -i -E "s#^(src-git nss(_packages)? [^ ^]+)\^[0-9a-f]{40}#\1^${{ inputs.nss_ref }}#" openwrt/feeds.conf; grep "^src-git nss" openwrt/feeds.conf; fi
 
       - name: Compute ccache key
         id: ccache-key
