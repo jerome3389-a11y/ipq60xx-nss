@@ -56,7 +56,7 @@ Produced upstream and not patched by this project. Severity: none = log noise on
 | Known issue | Severity | Scope |
 |---|---|---|
 | Online update check works, online upgrade XHR timeout (background-script fix pushed, not device-verified) | medium | online upgrade |
-| Old devices WiFi disconnect `excessive missing ACKs`, new devices fine. Tried, ineffective: multicast-to-unicast off, 802.11k/v off, channel change, uplink OFDMA/MU-MIMO disable patch (tested ineffective on IPQ6018, removed); interference and weak signal excluded; `disassoc_low_ack 0` only changes the log. Suspected ath11k driver / closed radio firmware compatibility, unfixable | low | old device WiFi |
+| Old devices WiFi disconnect `excessive missing ACKs`, new devices fine. Tried, ineffective: multicast-to-unicast off, 802.11k/v off, channel change, uplink OFDMA/MU-MIMO disable patch and TQM firmware-drop patch (both tested ineffective on IPQ6018, removed); interference and weak signal excluded; `disassoc_low_ack 0` only changes the log. Suspected ath11k driver / closed radio firmware compatibility, unfixable | low | old device WiFi |
 | `block: unable to load configuration (fstab: Entry not found)` | 无 | 日志 |
 | Online update check works, online upgrade XHR timeout (background-script fix pushed, not device-verified) | medium | online upgrade |
 | `block: unable to load configuration (fstab: Entry not found)` | none | log |
