@@ -901,16 +901,17 @@ jobs:
 
       # Publish (fanha99/kuncy7 + yingjiedev-style, two-phase): the draft
       # above passed digest verification; only now make it public.
-      # Main publishes a stable release (--latest); any other branch
-      # publishes a beta prerelease (never --latest).
+      # Channel decides: stable publishes --latest; beta publishes a
+      # prerelease (never --latest). Single main branch since
+      # 2026-12-18, so branch name must not decide this.
       - name: Publish release
         run: |
           set -Eeuo pipefail
           trap 'status=$?; printf "ERROR: command failed at line %s (exit %s): %s\n" "$LINENO" "$status" "$BASH_COMMAND" >&2; exit "$status"' ERR
-          if [ "$BRANCH" = "refs/heads/main" ]; then
-            gh release edit "$VERSION" --draft=false --latest
-          else
+          if [ "$IS_BETA" = "true" ]; then
             gh release edit "$VERSION" --draft=false --prerelease
+          else
+            gh release edit "$VERSION" --draft=false --latest
           fi
           echo "=== RELEASE PUBLISHED: $VERSION ==="
         env:
