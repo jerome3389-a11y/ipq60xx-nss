@@ -1,50 +1,46 @@
 # AGENTS.md
 
-ZWRT firmware (ipq50xx-nss / ipq60xx-nss / ipq807x-nss). Hard rules from past failures. Every rule below exists because it was broken and cost a flash or a build.
+## Principles
+- Verify against the true source before acting. Read it in full, line by line. Inference is not fact.
+- No black boxes: inputs, process, and outputs must correspond exactly, and remain inspectable and controllable throughout.
+- A prohibition in the source stops the change. Prohibitions override feasibility.
+- No unexplained errors: fix each one, or record it as a known issue with its cause.
+- State plainly what cannot be done. No promises, no guarantees.
 
-## Before changing anything
-- Enumerate the full set first: all three projects, main+test, zh+en, README, promo page, scripts, workflows. Fix the whole class, not the instance in front of you.
-- Read the true source, exact version, line by line, including the part that says no. A "no" in code/driver/DTS vetoes the change.
-- Copying between projects: verify the target's true source first (package exists in target feed, symbol exists in target tree, hardware condition holds). Never copy a row blindly.
-- Write patches only against the real file of the exact version; dry-run locally.
-- UCI option names: verify in LuCI source, generation script, and schema. All three must agree.
-- Do not optimize working code. Optimization must net-improve in real conditions, whole chain counted.
+## Workflow
+Enumerate the full set → modify → run all hard gates → verify locally → push → verify effect. Any failure means the work is not done.
 
-## Verification (not black box)
-- Every change needs a checkpoint proving it took effect, designed so one compile surfaces all problems with the failed step named.
-- Run `python3 scripts/check.py repo` before pushing; any FAIL blocks. Gates must be falsification-tested: deliberate breakage must FAIL, normal input must PASS, missing target must FAIL not pass silently.
-- Verification must falsify, not only confirm. Static pass is not device pass; say "static passed, device unverified".
-- After every build: read the full log and report item by item, classify every warning with counts, verify version/size/partition fit. CONFIG_TESTING_KERNEL=y means kernel is KERNEL_TESTING_PATCHVER.
-- Dissect the image and check the whole runtime chain line by line: JS require order, poll wiring, ACL true paths after symlink, preset original text, service autostart, file modes. Not mere file presence.
-- Grep locates one known error only. Same-class/full-set checks enumerate everything.
+## Method
+- For unknowns, consult GitHub Copilot CLI first. Once the approach is agreed, complete all changes before pushing.
+- Batch pushes: accumulate successive corrections; fix, check, and verify everything, then push once.
+- Consistency: when anything is added or found, enumerate every surface of the same class and check each one (three projects, languages, tables, READMEs, scripts, workflows). Do not copy across differing hardware conditions.
+- Consolidate same-class files: one boot preset, one check script.
+- Judge optimization by actual conditions: no net gain, or a net loss, means no change. Working code is not optimized unasked.
+- Trace directly to the original source; never take material through a fork of a fork. Sync from remote before pushing; after pushing, verify path, file mode, and content.
+- Grep locates a single known error only. Finding a class or the full set requires reading the full text.
+- Zero tone. Logical vocabulary only.
 
-## LuCI
-- require block before all var declarations.
-- Status blocks must wire poll.add and re-read; a static value is a bug.
-- Every fs.read/fs.exec path needs an ACL grant; rpcd matches the true path after symlink resolution.
-- Tab/section titles via T() with inline zh dictionary; body-only i18n is incomplete. Compare sibling pages side by side.
-- Long operations (download/flash) run in background script + status file polling; never hold an XHR open. Verify sha256 digest and sysupgrade --test before flashing, exactly once.
-- Native LuCI/Argon style only.
+## Hard gates
+- Every confirmed error of mine gets a blocking mechanism, not reliance on care.
+- check.py gates: refs, image, modes, shell, js, config, sysctl, luci (require order, poll, ACL real paths, menu-ACL pairing, JS paths against ACL), release-name. Run at build start and before push; failure blocks.
+- Empty results never pass: missing target, empty directory, or no search match is a failure. Gates must be mutation-tested with synthetic bad cases to prove they block.
+- Check scripts are verified both ways: they catch errors, and normal inputs produce zero false positives, run offline over the full set.
+- Every change is verified for effect: what changed, how it was verified, and the result. Without evidence, report only "unverified".
+- Release-notes gate: commit IDs between the previous and current tag must equal the notes, no omission, no duplication; an unresolvable previous tag fails the release, never a silent truncated fallback.
+- Update lifecycle is simulation-tested end to end: slow sysupgrade, prompt XHR return, disconnect on reboot, reconnect status query; a successful flash reported as failure fails the test.
+- Diagnosis and patch trials require evidence first: affected device capability, negotiated state, actual config, symptom match, and the already-excluded list checked; an inapplicable or excluded hypothesis is rejected before proposing.
+- Pre-push fast gate: JS syntax check and every referenced remote branch exists; after triggering a build, check once at 1 minute for immediate failure.
+- Cache effectiveness is measured by recompiled target count and stamp validity, never by cache hit alone.
+- Heavy compilation runs on GitHub Actions, not this machine. Tools verify the TLS trust chain (system roots, proxy CA) before first API use.
 
-## Firmware presets
-- WiFi preset in START=99 init.d service, never uci-defaults (wireless config does not exist yet there). Never bake a whole wireless config.
-- Default SSID/hostname: fix generation source or preset in image; check the actual generation file in the build tree (mac80211.uc, not .sh) and fail loud if not found.
-- init.d/uci-defaults/hotplug scripts need mode 100755 in git. Contents-API pushes create 100644.
-- Push path is the repo path; it does not rename. Verify pushes by path+mode+size+blob.
-- Config deletion: trace select chains (INCLUDE_* defaults); manifest without the package is the proof.
-- Structural problems are fixed in firmware, never by on-device commands.
+## Lessons
+- Fixing one instance without sweeping the class left consistency for roy to find.
+- Verification that only confirms does not falsify: static checks passed, devices failed.
+- Copying for parity without checking the target source: five consecutive 807 failures.
+- Whole-file config overwrite deleted keys and broke the firmware.
+- Reports described process, not results; delegated work was not followed to completion.
+- A fix covering one step of a chain (download detached, flash still synchronous) is not a fix; trace the whole call chain.
+- Silent fallbacks (missing tag → last 10, disconnect → failure) hide the error they should report.
 
-## Builds and releases
-- Beta from test, stable from main only after device flash test; stable rebuilt, never re-tag beta.
-- One branch compiles at a time per project; merge compiles main only; check 1 minute after triggering.
-- Batch successive fixes, local-check, push once.
-- Release notes English only, same-channel comparison (main vs main, beta vs beta), list actual changes item by item, tag pinned to build commit.
-- Cache cleanup: scope to current ref, delete by id; identical keys across refs must not delete the kept cache.
-- Workflow concurrency groups keyed by device cancel queued runs of the other branch; sequence triggers.
-- IPQ807x: no builds until explicitly ordered.
-
-## Consistency surfaces
-- Status Firmware Version, footer, login footer, top-bar logo/hostname, menu+ACL, wifi preset, adblock body+UI, NSS status, update check, sysupgrade, plugin set by hardware, README known-issues table, promo page.
-- Hardware differences are real: what the 256 MB board omits must exist where hardware allows; a fix for a condition one product lacks is not copied for symmetry.
-- Official model names everywhere, zh+en both. CR880X uppercase. Brand ZWRT.
-- No fork-of-a-fork: trace to original upstream; attribute only after verifying presence.
+## Maintenance
+- Record new errors in the error report and update the skills in sync, without asking each time.
