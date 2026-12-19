@@ -49,6 +49,12 @@ def cmd_repo(argv):
         return set(r.stdout.split()) if r.returncode == 0 else None
     br = [] if tree("origin/main") else ["cannot list origin/main"]
     report("branches", br)
+    pub = []
+    if 'if [ "$IS_BETA" = "true" ]' not in wf or "--prerelease" not in wf:
+        pub.append("publish step does not decide latest/prerelease by IS_BETA channel")
+    if "$BRANCH" in wf or "BRANCH:" in wf or 'refs/heads/main" ]' in wf:
+        pub.append("workflow still decides by branch (single main branch; beta on main breaks publish)")
+    report("publish", pub)
     modes = []
     for line in git("ls-files", "-s").stdout.splitlines():
         mode, path = line.split()[0], line.split("\t")[1]

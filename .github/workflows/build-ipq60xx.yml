@@ -106,7 +106,6 @@ jobs:
           echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
           echo "SHORT=$SHORT" >> "$GITHUB_ENV"
           echo "FIRMWARE=${{ inputs.firmware }}" >> "$GITHUB_ENV"
-          echo "BRANCH=${{ github.ref }}" >> "$GITHUB_ENV"
           echo "BASE_REF=${{ inputs.base_ref }}" >> "$GITHUB_ENV"
           case "$DEVICE" in
             jdcloud_re-ss-01)
@@ -529,9 +528,8 @@ jobs:
           # (hardware label, not profile name): the OpenWrt-generated
           # name carries jdcloud_re-ss-01, which is the profile, not
           # the label users see. The version carries no hardware label
-          # (one release per build, not one per device); a build from
-          # any branch other than main is a beta, so its version
-          # carries a -beta suffix. The caller's release job reads the
+          # (one release per build, not one per device); a beta
+          # channel build carries a -beta suffix. The caller's release job reads the
           # version back from this file name. Rename before
           # sha256sums.txt so the checksum file and the release asset
           # carry the new name.
@@ -665,7 +663,6 @@ jobs:
       contents: write
       actions: read
     env:
-      BRANCH: ${{ github.ref }}
       FIRMWARE: ${{ inputs.firmware }}
       BASE_REF: ${{ inputs.base_ref }}
     steps:
