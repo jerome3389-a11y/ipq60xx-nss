@@ -55,6 +55,29 @@ on:
         default: "71395dd88b5c4057d3a00e7a30a4d9236ab497ca"
         type: string
 
+  workflow_call:
+    inputs:
+      channel:
+        required: false
+        default: "stable"
+        type: string
+      device:
+        required: false
+        default: "all"
+        type: string
+      firmware:
+        required: false
+        default: "12.5"
+        type: string
+      nss_ref:
+        required: false
+        default: ""
+        type: string
+      base_ref:
+        required: false
+        default: "71395dd88b5c4057d3a00e7a30a4d9236ab497ca"
+        type: string
+
 permissions:
   contents: write
   actions: write
