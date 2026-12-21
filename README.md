@@ -36,10 +36,11 @@ JDCloud/京东云 AX1800 亚瑟（RE-SS-01）/ AX6600 雅典娜（RE-CS-02）的
 
 ## 编译
 
-底包 laipeng668/immortalwrt `openwrt-25.12`（pinned），内核 6.18，NSS 固件 12.5。手动触发或上游变动自动构建测试版（每周一检查）；`main` 出正式版，`test` 出测试版。
+底包 laipeng668/immortalwrt `openwrt-25.12`（pinned），内核 6.18，NSS 固件 12.5。单分支 `main`，构建时以 `channel` 输入选正式版（stable）或测试版（beta）；手动触发为正式版，上游变动时自动构建测试版（每周一检查）。
 
 | 输入 | 可选值 | 默认 |
 |---|---|---|
+| `channel` | `stable` / `beta` | `stable` |
 | `device` | `all` / `re-ss-01` / `re-cs-02` | `all` |
 | `firmware` | `12.5` / `12.2` | `12.5` |
 
