@@ -146,6 +146,130 @@ def cmd_repo(argv):
             ipv6pd.append(f"{zb}: start() does not call ipv6_preset")
     report("ipv6-pd", ipv6pd)
 
+    # Hard gate (2026-12-22): official OpenWrt defaults. The
+    # ImmortalWrt base tree's default-config deviations (991/999
+    # uci-defaults, odhcpd dhcpv6=disabled, dhcp.conf cache/
+    # dns_redirect, config_generate ImmortalWrt/CST-8/NTP branding,
+    # fullcone NAT on by default, shellsync/syncdial in ppp,
+    # mac80211 CN/ImmortalWrt/open-AP defaults, banner/profile
+    # branding, default-settings package) are stripped in
+    # scripts/diy.sh section 8 + official banner/profile overlays,
+    # so first boot is official + ZWRT preset + NSS. Deleting any
+    # one strip step reintroduces that deviation silently; comment
+    # lines are stripped first so a mention cannot pass, and a
+    # missing or empty file fails, never passes. The NSS layer
+    # (992_set-nss-load, 15_smp_affinity) must stay asserted in
+    # diy.sh, and feeds.conf must keep the documented feed choice:
+    # NSS feeds present, routing/telephony/video official
+    # openwrt-25.12, packages/luci immortalwrt (official luci has
+    # no homeproxy/arpbind/usb-printer, measured 2026-12-22).
+    offd = []
+    def code_of(path):
+        if not os.path.exists(path):
+            offd.append(f"{path} missing (official-defaults strip gone)")
+            return ""
+        text = "\n".join(l for l in open(path, errors="ignore").read().splitlines()
+                         if not l.strip().startswith("#"))
+        if not text.strip():
+            offd.append(f"{path} empty (official-defaults strip gone)")
+        return text
+    diy = code_of("scripts/diy.sh")
+    # One marker per diy.sh section-8 sub-step (8a-8h), so deleting
+    # any single strip/keep step fails here by name; mutation-tested
+    # per marker 2026-12-22 (evidence/mutation.txt).
+    for need in (# 8a uci-defaults delete + NSS-layer keep asserts
+                 "991_set-network.sh", "999_auto-restart.sh",
+                 "992_set-nss-load.sh", "15_smp_affinity.sh",
+                 "init.d/smp_affinity", "init.d/set-irq-affinity",
+                 "sbin/cpuusage",
+                 # Operation lines, not just names: deleting the
+                 # assert/rm/sed line while the name survives in a
+                 # verification grep must also fail (mutation-tested
+                 # by line deletion, not only marker corruption).
+                 '[ -f "$f" ] || { echo "FAIL NSS-layer file missing: $f"',
+                 'rm -f "$f"',
+                 # 8b odhcpd.defaults
+                 "set dhcp.lan.dhcpv6=$V6MODE",
+                 "add_list dhcp.lan.ra_flags=managed-config",
+                 "add_list dhcp.lan.ra_flags=other-config",
+                 "max_preferred_lifetime=2700",
+                 "max_valid_lifetime=5400",
+                 # 8c dhcp.conf
+                 "min_cache_ttl", "use_stale_cache", "dns_redirect",
+                 "sed -i '/option[[:space:]]min_cache_ttl/d; "
+                 "/option[[:space:]]use_stale_cache/d; "
+                 "/option[[:space:]]dns_redirect/d'",
+                 "cachesize[[:space:]]8000", "nonegcache[[:space:]]1",
+                 # 8d config_generate
+                 "hostname='OpenWrt'", "timezone='GMT0'",
+                 "zonename='UTC'",
+                 "0.openwrt.pool.ntp.org", "1.openwrt.pool.ntp.org",
+                 "2.openwrt.pool.ntp.org", "3.openwrt.pool.ntp.org",
+                 # 8e fullconenat whole mechanism
+                 "001-firewall4-add-support-for-fullcone-nat.patch",
+                 "002-nftables-add-fullcone-expression-support.patch",
+                 "config/firewall/patches/fullconenat.patch",
+                 "package/network/utils/fullconenat",
+                 "package/network/utils/fullconenat-nft",
+                 "rm -rf package/network/utils/fullconenat "
+                 "package/network/utils/fullconenat-nft",
+                 "kmod-nft-fullcone", "flow_offloading",
+                 "sed -i '/option[[:space:]]flow_offloading[[:space:]]/d; "
+                 "/option[[:space:]]fullcone[[:space:]]/d'",
+                 "grep -rqi 'fullcone'",
+                 # 8f shellsync/syncdial
+                 "package/network/services/shellsync",
+                 "rm -rf package/network/services/shellsync",
+                 "512-syncppp.patch",
+                 r"\+kmod-ppp \+shellsync \+kmod-mppe",
+                 "syncdial.config.enabled", "shellsync $ppp_if_cnt",
+                 # 8g dropbear/uhttpd/boot/dhcpv6.script
+                 "DirectInterface",
+                 "sed -i '/option[[:space:]]DirectInterface/d'",
+                 "listen_https",
+                 "bits[[:space:]]+256", "ec_curve[[:space:]]+P-256",
+                 "ec_curve:-P-256",
+                 "resolv.conf.auto /tmp/resolv.conf.auto",
+                 "sed -i '\\|ln -sf /tmp/resolv.conf.d/resolv.conf.auto "
+                 "/tmp/resolv.conf.auto|d'",
+                 "hotplug-call dhcpv6",
+                 "sed -i '/hotplug-call dhcpv6/d'",
+                 # 8h mac80211.uc country/ssid/disabled
+                 r'\|\| "CN"', "ssid=.*OpenWrt",
+                 r"disabled=.*defaults \? 0 : 1"):
+        if need not in diy:
+            offd.append(f"scripts/diy.sh: official-defaults step missing: {need}")
+    if "s/ImmortalWrt/ZWRT" in diy or "s/OpenWrt/ZWRT" in diy:
+        offd.append("scripts/diy.sh: old SSID rename back (base must stay official OpenWrt)")
+    banner = code_of("files/etc/banner")
+    if banner and "W I R E L E S S" not in banner:
+        offd.append("files/etc/banner: not the official OpenWrt banner")
+    if "ImmortalWrt" in banner or "BE FREE AND UNAFRAID" in banner:
+        offd.append("files/etc/banner: ImmortalWrt banner back")
+    profile = code_of("files/etc/profile")
+    for bad in ("alias ll=", "alias la=", "ImmortalWrt"):
+        if bad in profile:
+            offd.append(f"files/etc/profile: deviation back: {bad}")
+    feeds = code_of("feeds.conf")
+    for need in ("src-git nss_packages ", "src-git sqm_scripts_nss ",
+                 "src-git packages https://github.com/immortalwrt/packages.git;openwrt-25.12",
+                 "src-git luci https://github.com/immortalwrt/luci.git;openwrt-25.12",
+                 "src-git routing https://github.com/openwrt/routing.git;openwrt-25.12",
+                 "src-git telephony https://github.com/openwrt/telephony.git;openwrt-25.12",
+                 "src-git video https://github.com/openwrt/video.git;openwrt-25.12"):
+        if need not in feeds:
+            offd.append(f"feeds.conf: documented feed line missing: {need}")
+    for cfgname in ("configs/re-ss-01.config", "configs/re-cs-02.config"):
+        cfgtext = code_of(cfgname)
+        if re.search(r"^CONFIG_PACKAGE_default-settings(-chn)?=y", cfgtext, re.M):
+            offd.append(f"{cfgname}: default-settings selected again (ImmortalWrt defaults)")
+    system = code_of("files/etc/config/system")
+    for need in ("option hostname 'ZWRT'", "option timezone 'CST-8'",
+                 "option ttylogin '0'", "option log_size '128'",
+                 "option compat_version '1.0'"):
+        if need not in system:
+            offd.append(f"files/etc/config/system: preset/official key missing: {need}")
+    report("official-defaults", offd)
 
     # Hard gates for runtime-chain faults found on device (2026-12-16):
     # require order, NSS poll, thermal ACL real path, menu/ACL pairing.
@@ -400,6 +524,37 @@ def cmd_artifact(argv):
         check("sysctl-bbr", "tcp_congestion_control" in t or "bbr" in t)
     if os.path.exists(wp):
         check("hostname-zwrt", "hostname='ZWRT'" in open(wp, errors="ignore").read())
+    # Official-defaults gate (2026-12-22), rootfs side: the
+    # ImmortalWrt deviations stripped in diy.sh section 8 must not
+    # be in the image, and the NSS layer must still be there.
+    # Missing rootfs files fail via the exists checks, never pass.
+    for rel in ("etc/uci-defaults/991_set-network.sh",
+                "etc/uci-defaults/999_auto-restart.sh"):
+        check(f"official-absent:{rel}", bool(root) and not os.path.exists(rf(rel)))
+    for rel in ("etc/uci-defaults/992_set-nss-load.sh",
+                "etc/uci-defaults/15_smp_affinity.sh",
+                "etc/banner", "etc/profile",
+                "etc/config/dhcp", "etc/config/firewall"):
+        check(f"official-present:{rel}", bool(root) and os.path.exists(rf(rel)))
+    if root and os.path.exists(rf("etc/banner")):
+        t = open(rf("etc/banner"), errors="ignore").read()
+        check("banner-official", "W I R E L E S S" in t and "ImmortalWrt" not in t)
+    if root and os.path.exists(rf("etc/profile")):
+        t = open(rf("etc/profile"), errors="ignore").read()
+        check("profile-official", "alias ll=" not in t)
+    if root and os.path.exists(rf("etc/config/dhcp")):
+        t = open(rf("etc/config/dhcp"), errors="ignore").read()
+        check("dhcp-conf-official",
+              "dns_redirect" not in t and "min_cache_ttl" not in t
+              and "use_stale_cache" not in t
+              and re.search(r"cachesize\s+1000", t) is not None)
+    if root and os.path.exists(rf("etc/config/firewall")):
+        t = open(rf("etc/config/firewall"), errors="ignore").read()
+        check("firewall-no-fullcone", "fullcone" not in t)
+    for pkg in ("shellsync", "default-settings", "default-settings-chn",
+                "fullconenat", "fullconenat-nft", "kmod-nft-fullcone",
+                "iptables-mod-fullconenat"):
+        check(f"manifest-absent:{pkg}", pkg not in manifest)
     js = rf("www/luci-static/resources/view/system/flash.js")
     check("update-check-js-exists", os.path.exists(js))
     if os.path.exists(js):
