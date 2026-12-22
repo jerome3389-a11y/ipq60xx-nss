@@ -16,6 +16,11 @@
 #   5. Sysctl tunings: NOT here — files/etc/sysctl.conf overlay
 #      (it replaces the base-files file; see section 5).
 #   6. Fork rc.local additions (LRU_GEN enable + noatime remount).
+#   8. Official OpenWrt defaults (2026-12-22): strip the ImmortalWrt
+#      base tree's default-config deviations in the cloned tree so a
+#      first boot is official OpenWrt plus the ZWRT preset layer
+#      (files/ overlay + zwrt-boot) and the NSS layer, nothing else.
+#      Banner/profile are official-verbatim files/ overlays instead.
 #
 # Standing rule : ALL plugins and
 # software use the LATEST version on every build, automatically.
@@ -288,11 +293,229 @@ ensure_rc_command 'mount -o remount,noatime,nodiratime /'
 # fs/bluetooth/ikconfig/ir/sound/usb-audio/nfc/hamradio lines
 # (no-ops on this tree).
 
-echo "=== DIY OK ==="
+# --- 8. Official OpenWrt defaults (2026-12-22) ---
+# The base tree is ImmortalWrt; its default configuration deviates
+# from official OpenWrt openwrt-25.12 in the places below (measured
+# file by file against the official tree). ZWRT's own defaults live
+# in the preset layer (files/etc/config/system hostname ZWRT /
+# CST-8 / Asia/Shanghai / NTP, zwrt-boot first_boot + ipv6_preset,
+# wifi_preset SSID/country), so the base layer must be official:
+# first boot then equals official + ZWRT preset + NSS, and the
+# preset values are the only deviations a user sees. Every step
+# verifies its result and fails the build on drift; a step whose
+# deviation upstream has already removed (beta builds track the
+# latest upstream) passes on the official text being present.
+# Kept on purpose (NSS/performance layer, not default config):
+#   992_set-nss-load.sh + sbin/cpuusage — LuCI CPU load shows the
+#     NSS/ECM counters instead of plain top output.
+#   15_smp_affinity.sh + init.d/smp_affinity + set-irq-affinity —
+#     EDMA (NSS datapath) IRQ pinning and RPS/XPS masks; official
+#     ipq807x ships the same smp_affinity mechanism.
+# Their presence is asserted so an upstream rename fails loudly
+# instead of silently dropping the NSS tuning.
+for f in target/linux/qualcommax/base-files/etc/uci-defaults/992_set-nss-load.sh \
+         target/linux/qualcommax/base-files/etc/uci-defaults/15_smp_affinity.sh \
+         target/linux/qualcommax/base-files/etc/init.d/smp_affinity \
+         target/linux/qualcommax/base-files/etc/init.d/set-irq-affinity \
+         target/linux/qualcommax/base-files/sbin/cpuusage; do
+    [ -f "$f" ] || { echo "FAIL NSS-layer file missing: $f"; exit 1; }
+done
 
-# Default SSID: mac80211.uc generates ImmortalWrt/OpenWrt; rename so
-# the first broadcast is already ZWRT (zwrt-boot preset refines later).
-f=$(find package -path '*lib/wifi/mac80211.uc' | head -1)
-[ -n "$f" ] || { echo 'FAIL mac80211.uc not found'; exit 1; }
-sed -i 's/ImmortalWrt/ZWRT/g; s/OpenWrt/ZWRT/g' "$f"
-grep -qE 'ImmortalWrt|OpenWrt' "$f" && { echo 'FAIL default SSID remains'; exit 1; }; grep -q ZWRT "$f" || { echo 'FAIL SSID ZWRT missing'; exit 1; }
+# 8a. uci-defaults that rewrite the network defaults: delete.
+# 991_set-network deletes dhcp.lan.dhcpv6, sets ra_flags=none,
+# ra=hybrid, ip6assign=64 and deletes the ULA prefix — the reason
+# this project did not delegate IPv6 PD by default. 999_auto-restart
+# restarts network/odhcpd/rpcd during first boot to apply 991.
+# Official has neither; odhcpd.defaults (8b) then yields the
+# official dhcpv6=server + managed/other-config RA flags.
+# zwrt-boot ipv6_preset stays as the one-time repair for devices
+# upgrading with a kept config; fresh installs no longer need it.
+for f in target/linux/qualcommax/base-files/etc/uci-defaults/991_set-network.sh \
+         target/linux/qualcommax/base-files/etc/uci-defaults/999_auto-restart.sh; do
+    rm -f "$f"
+    [ ! -e "$f" ] || { echo "FAIL deviation uci-defaults still present: $f"; exit 1; }
+done
+
+# 8b. odhcpd.defaults: dhcpv6 back to the official $V6MODE (server
+# on a static LAN), RA flags back, ImmortalWrt lifetimes out.
+ODHCPD_DEFAULTS=package/network/services/odhcpd/files/odhcpd.defaults
+replace_checked "$ODHCPD_DEFAULTS" \
+    'set dhcp\.lan\.dhcpv6=disabled' 'set dhcp\.lan\.dhcpv6=\$V6MODE' \
+    's/set dhcp\.lan\.dhcpv6=disabled/set dhcp.lan.dhcpv6=$V6MODE/'
+replace_checked "$ODHCPD_DEFAULTS" \
+    'set dhcp\.lan\.max_preferred_lifetime=2700' 'add_list dhcp\.lan\.ra_flags=managed-config' \
+    's/set dhcp\.lan\.max_preferred_lifetime=2700/add_list dhcp.lan.ra_flags=managed-config/'
+replace_checked "$ODHCPD_DEFAULTS" \
+    'set dhcp\.lan\.max_valid_lifetime=5400' 'add_list dhcp\.lan\.ra_flags=other-config' \
+    's/set dhcp\.lan\.max_valid_lifetime=5400/add_list dhcp.lan.ra_flags=other-config/'
+
+# 8c. dhcp.conf (dnsmasq defaults): official cache values, no
+# min/stale TTL, no dns_redirect. The dnsmasq.init nft hijack code
+# stays dormant (option absent = off, official behaviour);
+# zwrt-boot first_boot still writes dns_redirect=0 explicitly so a
+# kept config from an old build is repaired once.
+DHCP_CONF=package/network/services/dnsmasq/files/dhcp.conf
+[ -f "$DHCP_CONF" ] || { echo "FAIL missing $DHCP_CONF"; exit 1; }
+sed -i '/option[[:space:]]min_cache_ttl/d; /option[[:space:]]use_stale_cache/d; /option[[:space:]]dns_redirect/d' "$DHCP_CONF"
+replace_checked "$DHCP_CONF" \
+    'option[[:space:]]cachesize[[:space:]]8000' 'option[[:space:]]cachesize[[:space:]]1000' \
+    's/(option[[:space:]]cachesize[[:space:]])8000/\11000/'
+replace_checked "$DHCP_CONF" \
+    'option[[:space:]]nonegcache[[:space:]]1' 'option[[:space:]]nonegcache[[:space:]]0' \
+    's/(option[[:space:]]nonegcache[[:space:]])1/\10/'
+if grep -Eq 'min_cache_ttl|use_stale_cache|dns_redirect' "$DHCP_CONF"; then
+    echo "FAIL dhcp.conf deviation remains in $DHCP_CONF"; exit 1
+fi
+
+# 8d. config_generate system defaults: official hostname/timezone/
+# NTP. The shipped files/etc/config/system overlay is non-empty, so
+# generate_static_system is skipped on this firmware and the ZWRT
+# preset values win; this keeps the base layer official for any
+# path that does generate (and stops ImmortalWrt branding leaking
+# if the overlay ever goes away).
+CONFIG_GENERATE=package/base-files/files/bin/config_generate
+replace_checked "$CONFIG_GENERATE" \
+    "hostname='ImmortalWrt'" "hostname='OpenWrt'" \
+    "s/hostname='ImmortalWrt'/hostname='OpenWrt'/"
+replace_checked "$CONFIG_GENERATE" \
+    "timezone='CST-8'" "timezone='GMT0'" \
+    "s/timezone='CST-8'/timezone='GMT0'/"
+replace_checked "$CONFIG_GENERATE" \
+    "zonename='Asia/Shanghai'" "zonename='UTC'" \
+    "s|zonename='Asia/Shanghai'|zonename='UTC'|"
+replace_checked "$CONFIG_GENERATE" \
+    "server='ntp\.tencent\.com'" "server='0\.openwrt\.pool\.ntp\.org'" \
+    "s/server='ntp\.tencent\.com'/server='0.openwrt.pool.ntp.org'/"
+replace_checked "$CONFIG_GENERATE" \
+    "server='ntp\.aliyun\.com'" "server='1\.openwrt\.pool\.ntp\.org'" \
+    "s/server='ntp\.aliyun\.com'/server='1.openwrt.pool.ntp.org'/"
+replace_checked "$CONFIG_GENERATE" \
+    "server='ntp\.ntsc\.ac\.cn'" "server='2\.openwrt\.pool\.ntp\.org'" \
+    "s/server='ntp\.ntsc\.ac\.cn'/server='2.openwrt.pool.ntp.org'/"
+replace_checked "$CONFIG_GENERATE" \
+    "server='cn\.ntp\.org\.cn'" "server='3\.openwrt\.pool\.ntp\.org'" \
+    "s/server='cn\.ntp\.org\.cn'/server='3.openwrt.pool.ntp.org'/"
+if grep -q 'ImmortalWrt' "$CONFIG_GENERATE"; then
+    echo "FAIL ImmortalWrt branding remains in $CONFIG_GENERATE"; exit 1
+fi
+
+# 8e. FullCone NAT: official firewall4 has no fullcone; the base
+# tree enables it by default (option fullcone 1 in the shipped
+# firewall config, via the firewall4 patch). Remove the whole
+# mechanism, not just the default, so the NAT path is the official
+# masquerade one ECM classifies: firewall4 patch 001 (002, the SYN
+# flood isolation, is unrelated and stays), nftables expression
+# patch, iptables fullconenat patch, both fullconenat packages
+# (neither is selected by our configs), the kmod-nft-fullcone
+# dependency, and the default options in firewall.config.
+rm -f package/network/config/firewall4/patches/001-firewall4-add-support-for-fullcone-nat.patch \
+      package/network/utils/nftables/patches/002-nftables-add-fullcone-expression-support.patch \
+      package/network/config/firewall/patches/fullconenat.patch
+rm -rf package/network/utils/fullconenat package/network/utils/fullconenat-nft
+replace_checked package/network/config/firewall4/Makefile \
+    '\+kmod-nft-nat \+kmod-nft-fullcone' '\+kmod-nft-nat[[:space:]]*\\$' \
+    's/\+kmod-nft-nat \+kmod-nft-fullcone/+kmod-nft-nat/'
+FW_CONFIG=package/network/config/firewall/files/firewall.config
+[ -f "$FW_CONFIG" ] || { echo "FAIL missing $FW_CONFIG"; exit 1; }
+sed -i '/option[[:space:]]flow_offloading[[:space:]]/d; /option[[:space:]]fullcone[[:space:]]/d' "$FW_CONFIG"
+if grep -rqi 'fullcone' package/network/config/firewall4 package/network/config/firewall/files \
+        package/network/utils/nftables/patches 2>/dev/null; then
+    echo 'FAIL fullcone remains in firewall4/firewall/nftables'; exit 1
+fi
+[ ! -e package/network/utils/fullconenat ] && [ ! -e package/network/utils/fullconenat-nft ] || {
+    echo 'FAIL fullconenat package remains'; exit 1; }
+
+# 8f. shellsync / syncdial: concurrent-PPPoE synchronisation. The
+# ppp package depends on shellsync and ppp.sh probes
+# syncdial.config on every PPPoE setup; no syncdial package is
+# selected here, so the probe only logs an error. Official ppp has
+# none of it: drop the dependency (and the mppe dependency official
+# ppp does not carry either; ppp-mod-pptp still pulls kmod-mppe),
+# the ppp.sh block, the syncppp pppd patch and the package.
+rm -rf package/network/services/shellsync
+rm -f package/network/services/ppp/patches/512-syncppp.patch
+replace_checked package/network/services/ppp/Makefile \
+    '\+kmod-ppp \+shellsync \+kmod-mppe' 'DEPENDS:= \+USE_GLIBC:libcrypt-compat \+kmod-ppp$' \
+    's/\+kmod-ppp \+shellsync \+kmod-mppe/+kmod-ppp/'
+python3 - <<'PYEOF'
+import sys
+p = "package/network/services/ppp/files/ppp.sh"
+t = open(p).read()
+block = """#By \u8748\u8748\uff1a\u5e76\u53d1\u62e8\u53f7\u540c\u6b65\u7684\u524d\u671f\u51c6\u5907
+\tsyncppp_option=""
+\t[ "$(uci get syncdial.config.enabled)" -eq "1" ] && {
+\t\tppp_if_cnt=$(uci show network | grep -c "\\.proto=\\'pppoe\\'$")
+\t\tsyncppp_option="syncppp $ppp_if_cnt"
+\t\tshellsync $ppp_if_cnt 10
+\t}
+
+"""
+if block in t:
+    t = t.replace(block, "")
+    t = t.replace('\t\t$syncppp_option \\\n', "")
+    open(p, "w").write(t)
+elif "shellsync" in t or "syncppp" in t:
+    print("FAIL ppp.sh syncdial block changed shape; refusing to guess", file=sys.stderr)
+    sys.exit(1)
+PYEOF
+if grep -qE 'shellsync|syncppp|syncdial' package/network/services/ppp/files/ppp.sh package/network/services/ppp/Makefile; then
+    echo 'FAIL shellsync/syncdial remains in ppp'; exit 1
+fi
+[ ! -e package/network/services/shellsync ] || { echo 'FAIL shellsync package remains'; exit 1; }
+
+# 8g. Small default deviations in shipped configs/scripts.
+# dropbear: official listens on all interfaces (no DirectInterface).
+DROPBEAR_CONFIG=package/network/services/dropbear/files/dropbear.config
+[ -f "$DROPBEAR_CONFIG" ] || { echo "FAIL missing $DROPBEAR_CONFIG"; exit 1; }
+sed -i '/option[[:space:]]DirectInterface/d' "$DROPBEAR_CONFIG"
+grep -q 'DirectInterface' "$DROPBEAR_CONFIG" && { echo 'FAIL DirectInterface remains'; exit 1; }
+# uhttpd: official HTTPS listeners on, RSA 2048, EC P-384.
+# zwrt-boot first_boot still deletes listen_https (ZWRT preset:
+# HTTP-only LuCI), so the effective result is unchanged; the base
+# config and cert defaults become official.
+UHTTPD_CONFIG=package/network/services/uhttpd/files/uhttpd.config
+replace_checked "$UHTTPD_CONFIG" \
+    '#[[:space:]]list[[:space:]]listen_https' '^[[:space:]]list[[:space:]]listen_https[[:space:]]0\.0\.0\.0:443' \
+    's/^([[:space:]]*)#[[:space:]]list([[:space:]]listen_https)/\1list\2/'
+replace_checked "$UHTTPD_CONFIG" \
+    'option[[:space:]]bits[[:space:]]+256' 'option[[:space:]]bits[[:space:]]+2048' \
+    's/(option[[:space:]]bits[[:space:]]+)256/\12048/'
+replace_checked "$UHTTPD_CONFIG" \
+    'option[[:space:]]ec_curve[[:space:]]+P-256' 'option[[:space:]]ec_curve[[:space:]]+P-384' \
+    's/(option[[:space:]]ec_curve[[:space:]]+)P-256/\1P-384/'
+replace_checked package/network/services/uhttpd/files/uhttpd.init \
+    'ec_paramgen_curve:\$\{ec_curve:-P-256\}' 'ec_paramgen_curve:\$\{ec_curve:-P-384\}' \
+    's/ec_paramgen_curve:\$\{ec_curve:-P-256\}/ec_paramgen_curve:${ec_curve:-P-384}/'
+# boot: extra /tmp/resolv.conf.auto symlink official does not make.
+BOOT_INIT=package/base-files/files/etc/init.d/boot
+[ -f "$BOOT_INIT" ] || { echo "FAIL missing $BOOT_INIT"; exit 1; }
+sed -i '\|ln -sf /tmp/resolv.conf.d/resolv.conf.auto /tmp/resolv.conf.auto|d' "$BOOT_INIT"
+grep -q 'resolv.conf.auto /tmp/resolv.conf.auto' "$BOOT_INIT" && { echo 'FAIL resolv.conf.auto symlink remains'; exit 1; }
+# odhcp6c script: extra dhcpv6 hotplug event official does not emit.
+DHCPV6_SCRIPT=package/network/ipv6/odhcp6c/files/dhcpv6.script
+[ -f "$DHCPV6_SCRIPT" ] || { echo "FAIL missing $DHCPV6_SCRIPT"; exit 1; }
+sed -i '/hotplug-call dhcpv6/d' "$DHCPV6_SCRIPT"
+grep -q 'hotplug-call dhcpv6' "$DHCPV6_SCRIPT" && { echo 'FAIL dhcpv6 hotplug-call remains'; exit 1; }
+
+# 8h. Wireless generation defaults: official country unset, SSID
+# OpenWrt, radio disabled until configured. The ZWRT wifi_preset
+# (country CN, SSID ZWRT/ZWRT_5G, enabled, key) is the preset layer
+# on top, so the effective first-boot result is unchanged, but no
+# open ImmortalWrt AP is broadcast before the preset runs. This
+# replaces the old SSID rename at the end of this script.
+MAC80211_UC=package/network/config/wifi-scripts/files/lib/wifi/mac80211.uc
+[ -f "$MAC80211_UC" ] || { echo "FAIL missing $MAC80211_UC"; exit 1; }
+replace_checked "$MAC80211_UC" \
+    '\|\| "CN"' "\|\| ''" \
+    "s/\\|\\| \"CN\"/|| ''/"
+replace_checked "$MAC80211_UC" \
+    'ssid=.*ImmortalWrt' 'ssid=.*OpenWrt' \
+    's/ImmortalWrt/OpenWrt/'
+replace_checked "$MAC80211_UC" \
+    "disabled='0'" 'disabled=.*defaults \? 0 : 1' \
+    "s/disabled='0'/disabled='\\\${defaults ? 0 : 1}'/"
+if grep -q 'ImmortalWrt' "$MAC80211_UC"; then
+    echo "FAIL ImmortalWrt SSID remains in $MAC80211_UC"; exit 1
+fi
+
+echo "=== DIY OK ==="
