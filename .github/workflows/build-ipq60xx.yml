@@ -242,9 +242,8 @@ jobs:
       # microchipsw), so they are never built. The three that touch used
       # packages are optional/resolution artifacts: busybox -> libpam /
       # libtirpc (optional applets, not needed), mac80211 -> kmod-qca-
-      # nss-drv (built fine via the nss feed; index-resolution artifact),
-      # default-settings -> luci (installed; artifact) and
-      # luci-i18n-base-zh-cn (Chinese translations, deliberately removed
+      # nss-drv (built fine via the nss feed; index-resolution artifact)
+      # and luci-i18n-base-zh-cn (Chinese translations, deliberately removed
       # by the no-Chinese trim — expected). kmod-nf-conntrack6 (kernel
       # 6.12 removed it; openvswitch/jool still declare it) is not
       # referenced anywhere in this repo. These live in the upstream
