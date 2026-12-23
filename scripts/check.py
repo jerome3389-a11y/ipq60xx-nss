@@ -251,6 +251,56 @@ def cmd_repo(argv):
         if not checked:
             sn.append("no config selects sing-box (singbox-naive gate empty)")
     report("singbox-naive", sn)
+
+    # Hard gate (2026-12-24): sing-box unused build tags off
+    # (tailscale/cloudflared/openvpn/openconnect/acme/usbip/dhcp).
+    # immortalwrt full variant hardcodes them in GO_PKG_TAGS;
+    # diy.sh section 12 deletes the seven exact lines and asserts
+    # retained quic/utls/gvisor/clash_api/wireguard stay. Configs
+    # must not select the tiny-variant symbols for removed tags.
+    # Comment mentions do not count; must run before DIY OK.
+    st = []
+    REMOVED = ("TAILSCALE", "CLOUDFLARED", "OPENVPN", "OPENCONNECT",
+               "ACME", "USBIP", "DHCP")
+    if not os.path.exists("scripts/diy.sh"):
+        st.append("scripts/diy.sh missing (singbox-tags gate cannot pass empty)")
+    else:
+        code = "\n".join(l.split("#", 1)[0]
+                          for l in open("scripts/diy.sh", errors="ignore"))
+        for need, why in (
+            ("with_tailscale with_cloudflared with_openvpn with_openconnect with_acme with_usbip with_dhcp",
+             "removed-tag deletion list"),
+            ("with_quic with_utls with_gvisor with_clash_api with_wireguard",
+             "retained-tag assertion list"),
+            ("ENVIRON[\"TAGLINE\"]", "exact-line deletion mechanism"),
+            ("ifeq ($(BUILD_VARIANT),full)", "full-variant anchor assertion"),
+        ):
+            if need not in code:
+                st.append(f"scripts/diy.sh lacks {why} "
+                          f"(unused sing-box tags ship silently)")
+        if "with_tailscale" in code and "DIY OK" in code and \
+                code.index("with_tailscale") > code.index("DIY OK"):
+            st.append("scripts/diy.sh tag removal runs after DIY OK "
+                      "(not on the execution path)")
+    if not os.path.isdir("configs"):
+        st.append("configs/ missing (singbox-tags gate cannot pass empty)")
+    else:
+        checked = 0
+        for f in sorted(os.listdir("configs")):
+            if not f.endswith(".config"): continue
+            text = open(os.path.join("configs", f)).read()
+            if "CONFIG_PACKAGE_sing-box=y" not in text and "CONFIG_PACKAGE_sing-box-tiny=y" not in text: continue
+            checked += 1
+            for sym in REMOVED:
+                if re.search(rf"^CONFIG_SING_BOX_TINY_BUILD_{sym}=y", text, re.M):
+                    st.append(f"configs/{f}: SING_BOX_TINY_BUILD_{sym} selected "
+                              f"(removed sing-box tag back on)")
+                if re.search(rf"^CONFIG_SINGBOX_WITH_{sym}=y", text, re.M):
+                    st.append(f"configs/{f}: SINGBOX_WITH_{sym} selected "
+                              f"(removed sing-box tag back on)")
+        if not checked:
+            st.append("no config selects sing-box (singbox-tags gate empty)")
+    report("singbox-tags", st)
     sysctl = []
     if os.path.exists("scripts/diy.sh") and "set_sysctl()" in open("scripts/diy.sh").read():
         sysctl.append("diy.sh writes sysctl; files/etc/sysctl.conf overlay overwrites it")
