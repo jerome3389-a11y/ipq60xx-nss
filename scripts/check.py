@@ -166,6 +166,46 @@ def cmd_repo(argv):
         if "feeds/packages/multimedia/ffmpeg/Makefile" not in code:
             fd.append("scripts/diy.sh does not address the ffmpeg feed Makefile")
     report("ffmpeg-deinterlace", fd)
+
+    # Hard gate (2026-12-24): minidlna must ride libffmpeg-mini,
+    # not full libffmpeg. Master minidlna DEPENDS +libffmpeg
+    # force-selects the full variant (+5.5MB compressed, build 42)
+    # and conflicts with mini; diy.sh section 10 rewrites the
+    # dependency, configs select mini explicitly. Either half
+    # missing silently ships full ffmpeg or drops minidlna.
+    fs = []
+    if not os.path.isdir("configs"):
+        fs.append("configs/ missing (ffmpeg-slim gate cannot pass empty)")
+    else:
+        checked = 0
+        for f in sorted(os.listdir("configs")):
+            if not f.endswith(".config"): continue
+            text = open(os.path.join("configs", f)).read()
+            if "CONFIG_PACKAGE_minidlna=y" not in text: continue
+            checked += 1
+            if "CONFIG_PACKAGE_libffmpeg-mini=y" not in text:
+                fs.append(f"configs/{f}: libffmpeg-mini not selected "
+                          f"(full libffmpeg ships, +5.5MB)")
+            if re.search(r"^CONFIG_PACKAGE_libffmpeg=y", text, re.M):
+                fs.append(f"configs/{f}: full libffmpeg selected "
+                          f"(conflicts with libffmpeg-mini)")
+        if not checked:
+            fs.append("no config selects minidlna (ffmpeg-slim gate empty)")
+    if not os.path.exists("scripts/diy.sh"):
+        fs.append("scripts/diy.sh missing (ffmpeg-slim gate cannot pass empty)")
+    else:
+        code = "\n".join(l.split("#", 1)[0]
+                          for l in open("scripts/diy.sh", errors="ignore"))
+        if "feeds/packages/multimedia/minidlna/Makefile" not in code:
+            fs.append("scripts/diy.sh does not address the minidlna "
+                      "feed Makefile (dependency stays full libffmpeg)")
+        if 'replace_checked "$MINIDLNA_MAKEFILE"' not in code:
+            fs.append("scripts/diy.sh does not run replace_checked on "
+                      "the minidlna Makefile (static mentions do not count)")
+        if "+libffmpeg-mini" not in code:
+            fs.append("scripts/diy.sh does not rewrite minidlna "
+                      "dependency to libffmpeg-mini")
+    report("ffmpeg-slim", fs)
     sysctl = []
     if os.path.exists("scripts/diy.sh") and "set_sysctl()" in open("scripts/diy.sh").read():
         sysctl.append("diy.sh writes sysctl; files/etc/sysctl.conf overlay overwrites it")
