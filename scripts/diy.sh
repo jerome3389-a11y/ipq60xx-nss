@@ -633,4 +633,47 @@ if [ "$NAIVE_DEFAULT" != "n" ]; then
 fi
 printf 'sing-box naive outbound off (def_bool n), libcronet dropped in %s\n' "$SINGBOX_MAKEFILE"
 
+# --- 12. sing-box unused build tags off (2026-12-24) ---
+# immortalwrt packages master sing-box full variant hardcodes its
+# GO_PKG_TAGS, including tailscale/cloudflared/openvpn/openconnect/
+# acme/usbip/dhcp, which roy does not want (tailscale alone is
+# several MB). Delete exactly those seven full-variant lines
+# (tab + tag + space + backslash, exact-line awk match, no regex);
+# the tiny variant conditional lines stay untouched (tiny is not
+# selected, and check.py bans selecting those symbols).
+# Retained: quic/utls/gvisor/clash_api/wireguard, each exactly once.
+# Fail loudly on drift instead of silently shipping the tags.
+if ! grep -Fqx 'ifeq ($(BUILD_VARIANT),full)' "$SINGBOX_MAKEFILE"; then
+    printf 'sing-box full-variant anchor missing in %s; tag layout changed\n' "$SINGBOX_MAKEFILE" >&2
+    exit 1
+fi
+for tag in with_quic with_utls with_gvisor with_clash_api with_wireguard; do
+    count="$(grep -Fxc "$(printf '	%s \' "$tag")" "$SINGBOX_MAKEFILE" || true)"
+    if [ "$count" != "1" ]; then
+        printf 'sing-box retained tag %s exact-line count %s != 1 in %s
+' "$tag" "$count" "$SINGBOX_MAKEFILE" >&2
+        exit 1
+    fi
+done
+for tag in with_tailscale with_cloudflared with_openvpn with_openconnect with_acme with_usbip with_dhcp; do
+    TAGLINE="$(printf '	%s \' "$tag")" awk 'BEGIN{line=ENVIRON["TAGLINE"]} $0 != line' "$SINGBOX_MAKEFILE" > "$SINGBOX_MAKEFILE.tmp"
+    mv "$SINGBOX_MAKEFILE.tmp" "$SINGBOX_MAKEFILE"
+done
+for tag in with_tailscale with_cloudflared with_openvpn with_openconnect with_acme with_usbip with_dhcp; do
+    if grep -F "$tag" "$SINGBOX_MAKEFILE" | grep -qvF '$(if $(CONFIG_'; then
+        printf 'sing-box removed tag %s appears outside a conditional in %s
+' "$tag" "$SINGBOX_MAKEFILE" >&2
+        exit 1
+    fi
+done
+for tag in with_quic with_utls with_gvisor with_clash_api with_wireguard; do
+    count="$(grep -Fxc "$(printf '	%s \' "$tag")" "$SINGBOX_MAKEFILE" || true)"
+    if [ "$count" != "1" ]; then
+        printf 'sing-box retained tag %s lost in %s (count %s)
+' "$tag" "$SINGBOX_MAKEFILE" "$count" >&2
+        exit 1
+    fi
+done
+printf 'sing-box unused tags removed (tailscale/cloudflared/openvpn/openconnect/acme/usbip/dhcp) in %s\n' "$SINGBOX_MAKEFILE"
+
 echo "=== DIY OK ==="
