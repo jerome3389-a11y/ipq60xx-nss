@@ -113,6 +113,34 @@ def cmd_repo(argv):
                     if m.group(1) in seen: cfg.append(f"duplicate {m.group(1)} in configs/{f}")
                     seen.add(m.group(1))
     report("config", cfg)
+
+    # Hard gate (2026-12-23): master ffmpeg defaults LIBDRM and
+    # both V4L2 hwaccels on; libdrm depends on VIDEO_SUPPORT,
+    # absent on this router target, so libffmpeg is unselectable
+    # and defconfig drops minidlna (run 51236859853). Every
+    # device config selecting minidlna must explicitly turn all
+    # three off. Missing configs dir fails, never passes empty.
+    ff = []
+    FFMPEG_OFF = ("CONFIG_FFMPEG_LIBDRM", "CONFIG_FFMPEG_V4L2_M2M",
+                  "CONFIG_FFMPEG_V4L2_REQUEST")
+    if not os.path.isdir("configs"):
+        ff.append("configs/ missing (ffmpeg-hwaccel gate cannot pass empty)")
+    else:
+        checked = 0
+        for f in sorted(os.listdir("configs")):
+            if not f.endswith(".config"): continue
+            text = open(os.path.join("configs", f)).read()
+            if "CONFIG_PACKAGE_minidlna=y" not in text: continue
+            checked += 1
+            for sym in FFMPEG_OFF:
+                if f"# {sym} is not set" not in text:
+                    ff.append(f"configs/{f}: {sym} not explicitly off "
+                              f"(libffmpeg unselectable, minidlna dropped)")
+                if re.search(rf"^{sym}=", text, re.M):
+                    ff.append(f"configs/{f}: {sym} set on")
+        if not checked:
+            ff.append("no config selects minidlna (ffmpeg-hwaccel gate empty)")
+    report("ffmpeg-hwaccel", ff)
     sysctl = []
     if os.path.exists("scripts/diy.sh") and "set_sysctl()" in open("scripts/diy.sh").read():
         sysctl.append("diy.sh writes sysctl; files/etc/sysctl.conf overlay overwrites it")
