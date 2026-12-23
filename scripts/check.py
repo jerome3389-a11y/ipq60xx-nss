@@ -661,6 +661,22 @@ def cmd_repo(argv):
             diag.append("Diagnose step can fail itself (no set +e / || true)")
     report("diagnose-tolerant", diag)
 
+    # Slim gate (2026-12-24): removed groups must stay removed.
+    slim = []
+    _cfgs = sorted(glob.glob("configs/*.config"))
+    if not _cfgs: slim.append("configs/ missing (slim gate cannot pass empty)")
+    for _c in _cfgs:
+        _t = open(_c).read()
+        for _p in ['ca-certificates', 'kmod-fs-f2fs', 'f2fs-tools']:
+            if f"# CONFIG_PACKAGE_{_p} is not set" not in _t:
+                slim.append(f"{_c}: slim pin missing for {_p}")
+            if re.search(rf"^CONFIG_PACKAGE_{re.escape(_p)}=y", _t, re.M):
+                slim.append(f"{_c}: slimmed package {_p} selected again")
+        for _p in ['ca-bundle', 'minidlna', 'sing-box']:
+            if not re.search(rf"^CONFIG_PACKAGE_{re.escape(_p)}=y", _t, re.M):
+                slim.append(f"{_c}: kept package {_p} no longer selected (slim gate)")
+    report("slim", slim)
+
     failed = [n for n, p in results if p]
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
@@ -805,6 +821,8 @@ def cmd_artifact(argv):
         for line in open(m, errors="ignore"):
             manifest.add(line.split(" - ")[0].strip())
     check("manifest-nonempty", len(manifest) > 50, f"{len(manifest)} packages")
+    _banned = {'f2fs-tools', 'ca-certificates', 'kmod-fs-f2fs'}
+    check("slim-banned-absent", not (_banned & manifest), "present: " + ",".join(sorted(_banned & manifest)))
     # selected packages present in manifest (skip virtual/config-only)
     cfg = open(f"{ow}/.config", errors="ignore").read() if os.path.exists(f"{ow}/.config") else ""
     selected = re.findall(r"^CONFIG_PACKAGE_([A-Za-z0-9_.+-]+)=y", cfg, re.M)
