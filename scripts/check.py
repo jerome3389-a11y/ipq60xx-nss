@@ -141,6 +141,25 @@ def cmd_repo(argv):
         if not checked:
             ff.append("no config selects minidlna (ffmpeg-hwaccel gate empty)")
     report("ffmpeg-hwaccel", ff)
+
+    # Hard gate (2026-12-23): diy.sh must disable the ffmpeg
+    # deinterlace_v4l2m2m filter. packages master patch 140 adds
+    # it with no configure dependency, so it compiles even with
+    # LIBDRM/V4L2 off and fails on drm_fourcc.h (run 51239421510).
+    # Comment-only mentions do not count; missing diy.sh fails.
+    fd = []
+    if not os.path.exists("scripts/diy.sh"):
+        fd.append("scripts/diy.sh missing (ffmpeg-deinterlace gate cannot pass empty)")
+    else:
+        code = "\n".join(l.split("#", 1)[0]
+                          for l in open("scripts/diy.sh", errors="ignore"))
+        if "--disable-filter=deinterlace_v4l2m2m" not in code:
+            fd.append("scripts/diy.sh does not disable deinterlace_v4l2m2m "
+                      "(master ffmpeg filter compiles unconditionally, "
+                      "drm_fourcc.h missing on this target)")
+        if "feeds/packages/multimedia/ffmpeg/Makefile" not in code:
+            fd.append("scripts/diy.sh does not address the ffmpeg feed Makefile")
+    report("ffmpeg-deinterlace", fd)
     sysctl = []
     if os.path.exists("scripts/diy.sh") and "set_sysctl()" in open("scripts/diy.sh").read():
         sysctl.append("diy.sh writes sysctl; files/etc/sysctl.conf overlay overwrites it")
