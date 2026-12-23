@@ -568,4 +568,27 @@ if ! grep -Fqx 'FFMPEG_CONFIGURE += --disable-filter=deinterlace_v4l2m2m' "$FFMP
 fi
 printf 'ffmpeg deinterlace_v4l2m2m filter disabled in %s\n' "$FFMPEG_MAKEFILE"
 
+# --- 10. minidlna on libffmpeg-mini, not full libffmpeg (2026-12-24) ---
+# packages master restructured ffmpeg 9.1: libffmpeg is the full
+# configurable variant (defaults GPL/PROGRAMS/LIBDAV1D/LIBOPUS/LAME
+# on) and PROVIDES the old libffmpeg-audio-dec name; libffmpeg-mini
+# is the fixed minimal variant (small decoder/demuxer set, file
+# protocol, no avfilter/swscale/programs) and the successor of the
+# slim variant build 36 shipped. Master minidlna DEPENDS +libffmpeg,
+# which force-selects the full variant (build 42 image +5.5MB
+# compressed) and conflicts with mini, so config alone cannot pick
+# mini. minidlna only probes metadata (avformat/avcodec/avutil);
+# rewrite its dependency to libffmpeg-mini. Fail loudly if the
+# feed Makefile drifts instead of silently shipping full ffmpeg.
+MINIDLNA_MAKEFILE="feeds/packages/multimedia/minidlna/Makefile"
+replace_checked "$MINIDLNA_MAKEFILE" \
+    '\+libffmpeg([[:space:]]+\\)' \
+    '\+libffmpeg-mini([[:space:]]+\\)' \
+    's/\+libffmpeg([[:space:]]+\\)/+libffmpeg-mini\1/'
+if grep -Eq '\+libffmpeg([[:space:]]+\\)' "$MINIDLNA_MAKEFILE"; then
+    printf 'minidlna still depends on full libffmpeg in %s\n' "$MINIDLNA_MAKEFILE" >&2
+    exit 1
+fi
+printf 'minidlna dependency rewritten to libffmpeg-mini in %s\n' "$MINIDLNA_MAKEFILE"
+
 echo "=== DIY OK ==="
