@@ -591,4 +591,46 @@ if grep -Eq '\+libffmpeg([[:space:]]+\\)' "$MINIDLNA_MAKEFILE"; then
 fi
 printf 'minidlna dependency rewritten to libffmpeg-mini in %s\n' "$MINIDLNA_MAKEFILE"
 
+# --- 11. sing-box naive outbound off, no libcronet (2026-12-24) ---
+# immortalwrt packages master sing-box full variant forces naive on:
+# config SING_BOX_BUILD_NAIVE_OUTBOUND is def_bool y (no prompt, so
+# config cannot turn it off), DEPENDS pulls libcronet (+7.9MB
+# uncompressed / ~2.9MB compressed in build 42), the full tag set
+# conditionally adds with_naive_outbound and -lcronet. roy does not
+# want the naive protocol. Flip that one stanza to def_bool n; the
+# conditional dependency, tag and ldflag then all drop. Fail loudly
+# on any drift (stanza shape, unconditional naive/cronet, a
+# select/imply resurrecting the symbol) instead of silently
+# shipping libcronet again.
+if grep -Eq '^[[:space:]]*(select|imply)[[:space:]]+SING_BOX_BUILD_NAIVE_OUTBOUND' "$SINGBOX_MAKEFILE"; then
+    printf 'sing-box naive symbol is select/imply-ed in %s\n' "$SINGBOX_MAKEFILE" >&2
+    exit 1
+fi
+if ! grep -Fq '+SING_BOX_BUILD_NAIVE_OUTBOUND:libcronet' "$SINGBOX_MAKEFILE"; then
+    printf 'sing-box libcronet dependency is not conditional on the naive symbol in %s\n' "$SINGBOX_MAKEFILE" >&2
+    exit 1
+fi
+if ! grep -Fq '$(if $(CONFIG_SING_BOX_BUILD_NAIVE_OUTBOUND),with_naive_outbound)' "$SINGBOX_MAKEFILE"; then
+    printf 'sing-box with_naive_outbound tag is not conditional on the naive symbol in %s\n' "$SINGBOX_MAKEFILE" >&2
+    exit 1
+fi
+NAIVE_DEFAULT="$(awk '/config SING_BOX_BUILD_NAIVE_OUTBOUND/{getline; print $2; exit}' "$SINGBOX_MAKEFILE")"
+case "$NAIVE_DEFAULT" in
+    y)
+        sed -i '/config SING_BOX_BUILD_NAIVE_OUTBOUND/{n;s/def_bool y/def_bool n/}' "$SINGBOX_MAKEFILE"
+        ;;
+    n)
+        ;;
+    *)
+        printf 'sing-box naive stanza not in expected def_bool shape in %s (got: %s)\n' "$SINGBOX_MAKEFILE" "$NAIVE_DEFAULT" >&2
+        exit 1
+        ;;
+esac
+NAIVE_DEFAULT="$(awk '/config SING_BOX_BUILD_NAIVE_OUTBOUND/{getline; print $2; exit}' "$SINGBOX_MAKEFILE")"
+if [ "$NAIVE_DEFAULT" != "n" ]; then
+    printf 'sing-box naive default still not n in %s (got: %s)\n' "$SINGBOX_MAKEFILE" "$NAIVE_DEFAULT" >&2
+    exit 1
+fi
+printf 'sing-box naive outbound off (def_bool n), libcronet dropped in %s\n' "$SINGBOX_MAKEFILE"
+
 echo "=== DIY OK ==="
