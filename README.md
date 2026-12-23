@@ -22,7 +22,7 @@ JDCloud/京东云 AX1800 亚瑟（RE-SS-01）/ AX6600 雅典娜（RE-CS-02）的
 
 ## 刷机
 
-首次安装先刷 U-Boot，再在 U-Boot 网页（192.168.1.1）刷 `factory.bin`；原厂 web 刷不了第三方固件。升级用 `sysupgrade.bin`，LuCI 里刷。U-Boot 网页也能刷回官方固件。
+首次安装先刷 U-Boot，再在 U-Boot 网页（192.168.1.1）刷 `factory.bin`；原厂 web 刷不了第三方固件。升级用 LuCI 刷机页的固件更新（一键下载刷入，保留配置）。U-Boot 网页也能刷回官方固件。
 
 ## 出厂默认凭证
 
@@ -56,7 +56,6 @@ JDCloud/京东云 AX1800 亚瑟（RE-SS-01）/ AX6600 雅典娜（RE-CS-02）的
 
 | 已知问题 | 严重程度 | 影响范围 |
 |---|---|---|
-| 在线升级可用；刷机重启时曾误报 XHR 失败，修复已推未实机验证 | 低 | 在线升级 |
 | 老设备 WiFi 断连 `excessive missing ACKs`，新设备正常。已试无效：关组播转单播、关 802.11k/v、换信道、上行 OFDMA/MU-MIMO 禁用补丁、TQM 固件丢帧补丁（均 IPQ6018 实测无效已撤）；已排除干扰、弱信号；`disassoc_low_ack 0` 只改日志不治断。疑 ath11k 驱动/闭源射频固件兼容，无法解决 | 低 | 老设备 WiFi |
 | `block: unable to load configuration (fstab: Entry not found)` | 无 | 日志 |
 | `hostapd: rmdir[ctrl_interface=/var/run/hostapd]: Permission denied`，netifd 建目录、hostapd 降权后删不掉 | 无 | 日志；WiFi 不受影响 |
