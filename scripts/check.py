@@ -206,6 +206,51 @@ def cmd_repo(argv):
             fs.append("scripts/diy.sh does not rewrite minidlna "
                       "dependency to libffmpeg-mini")
     report("ffmpeg-slim", fs)
+
+    # Hard gate (2026-12-24): sing-box naive outbound off, no
+    # libcronet. immortalwrt packages master forces naive on via
+    # def_bool y (no prompt; build 42 shipped 7.9MB libcronet);
+    # diy.sh section 11 flips that stanza to def_bool n and asserts
+    # the conditional dependency/tag shape. Configs must not select
+    # libcronet or the naive symbol either. Comment mentions do
+    # not count; the section must run before DIY OK.
+    sn = []
+    if not os.path.exists("scripts/diy.sh"):
+        sn.append("scripts/diy.sh missing (singbox-naive gate cannot pass empty)")
+    else:
+        code = "\n".join(l.split("#", 1)[0]
+                          for l in open("scripts/diy.sh", errors="ignore"))
+        for need, why in (
+            ("SING_BOX_BUILD_NAIVE_OUTBOUND", "naive symbol"),
+            ("def_bool n", "def_bool n flip"),
+            ("+SING_BOX_BUILD_NAIVE_OUTBOUND:libcronet",
+             "conditional libcronet dependency assertion"),
+            ("$(if $(CONFIG_SING_BOX_BUILD_NAIVE_OUTBOUND),with_naive_outbound)",
+             "conditional with_naive_outbound tag assertion"),
+        ):
+            if need not in code:
+                sn.append(f"scripts/diy.sh lacks {why} "
+                          f"(naive/libcronet ships again)")
+        if "def_bool n" in code and "DIY OK" in code and \
+                code.index("def_bool n") > code.index("DIY OK"):
+            sn.append("scripts/diy.sh naive flip runs after DIY OK "
+                      "(not on the execution path)")
+    if not os.path.isdir("configs"):
+        sn.append("configs/ missing (singbox-naive gate cannot pass empty)")
+    else:
+        checked = 0
+        for f in sorted(os.listdir("configs")):
+            if not f.endswith(".config"): continue
+            text = open(os.path.join("configs", f)).read()
+            if "CONFIG_PACKAGE_sing-box=y" not in text and "CONFIG_PACKAGE_sing-box-tiny=y" not in text: continue
+            checked += 1
+            if re.search(r"^CONFIG_PACKAGE_libcronet=y", text, re.M):
+                sn.append(f"configs/{f}: libcronet selected")
+            if re.search(r"^CONFIG_SING_BOX_BUILD_NAIVE_OUTBOUND=y", text, re.M):
+                sn.append(f"configs/{f}: naive outbound selected")
+        if not checked:
+            sn.append("no config selects sing-box (singbox-naive gate empty)")
+    report("singbox-naive", sn)
     sysctl = []
     if os.path.exists("scripts/diy.sh") and "set_sysctl()" in open("scripts/diy.sh").read():
         sysctl.append("diy.sh writes sysctl; files/etc/sysctl.conf overlay overwrites it")
