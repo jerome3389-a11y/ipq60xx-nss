@@ -430,7 +430,7 @@ jobs:
           # — this named list makes a project-feature drop report itself
           # instead of hiding inside a generic CONFIG DROPPED line.)
           # The proxy is managed in LuCI (homeproxy); no PassWall.
-          for sym in ca-certificates sing-box luci-app-homeproxy \
+          for sym in ca-bundle sing-box luci-app-homeproxy \
                      kmod-tun kmod-inet-diag kmod-nft-tproxy kmod-nft-socket ip-full libcap-bin \
                      luci-app-ttyd openssh-sftp-server luci-app-arpbind \
                      luci-app-usb-printer; do
