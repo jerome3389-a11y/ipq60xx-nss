@@ -155,10 +155,14 @@ def cmd_repo(argv):
     else:
         code = "\n".join(l.split("#", 1)[0]
                           for l in open("scripts/diy.sh", errors="ignore"))
-        if "--disable-filter=deinterlace_v4l2m2m" not in code:
-            fd.append("scripts/diy.sh does not disable deinterlace_v4l2m2m "
-                      "(master ffmpeg filter compiles unconditionally, "
-                      "drm_fourcc.h missing on this target)")
+        if "FFMPEG_CONFIGURE += --disable-filter=deinterlace_v4l2m2m" not in code:
+            fd.append("scripts/diy.sh does not append the deinterlace_v4l2m2m "
+                      "disable to FFMPEG_CONFIGURE (the feed Makefile has no "
+                      "CONFIGURE_ARGS; master ffmpeg filter compiles "
+                      "unconditionally, drm_fourcc.h missing on this target)")
+        if "CONFIGURE_ARGS" in code:
+            fd.append("scripts/diy.sh references CONFIGURE_ARGS, which the "
+                      "ffmpeg feed Makefile does not define (run 51338210876)")
         if "feeds/packages/multimedia/ffmpeg/Makefile" not in code:
             fd.append("scripts/diy.sh does not address the ffmpeg feed Makefile")
     report("ffmpeg-deinterlace", fd)
