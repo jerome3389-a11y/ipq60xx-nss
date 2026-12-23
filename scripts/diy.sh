@@ -531,34 +531,38 @@ fi
 # --disable-libdrm/--disable-v4l2-m2m do not stop the filter (run
 # 51239421510, both models). minidlna only probes metadata with
 # libffmpeg; the filter is a local-playback hwaccel, unused here.
-# Append the disable to the feed Makefile's CONFIGURE_ARGS, before
-# the first BuildPackage eval so it is part of the package
-# definition, and fail loudly if the Makefile structure drifts
-# (no CONFIGURE_ARGS, a custom Build/Configure that ignores it, or
-# no BuildPackage anchor) instead of silently not taking effect.
+# The feed Makefile (immortalwrt/packages master, byte-identical to
+# openwrt/packages master, verified 2026-12-23) has no CONFIGURE_ARGS:
+# configure runs via FFMPEG_CONFIGURE (:= at line 369, += appends,
+# Build/Configure executes $(FFMPEG_CONFIGURE)). Append the disable
+# to FFMPEG_CONFIGURE before the first BuildPackage eval, and fail
+# loudly if the Makefile structure drifts (no FFMPEG_CONFIGURE, a
+# Build/Configure that ignores it, or no BuildPackage anchor)
+# instead of silently not taking effect. (First attempt used
+# CONFIGURE_ARGS and failed the DIY step, run 51338210876.)
 FFMPEG_MAKEFILE="feeds/packages/multimedia/ffmpeg/Makefile"
 if [ ! -f "$FFMPEG_MAKEFILE" ]; then
     printf 'Required file not found: %s\n' "$FFMPEG_MAKEFILE" >&2
     exit 1
 fi
-if ! grep -Eq '^CONFIGURE_ARGS[[:space:]]*\+?=' "$FFMPEG_MAKEFILE"; then
-    printf 'CONFIGURE_ARGS not found in %s; ffmpeg configure structure changed\n' "$FFMPEG_MAKEFILE" >&2
+if ! grep -Eq '^FFMPEG_CONFIGURE[[:space:]]*\+?=' "$FFMPEG_MAKEFILE"; then
+    printf 'FFMPEG_CONFIGURE not found in %s; ffmpeg configure structure changed\n' "$FFMPEG_MAKEFILE" >&2
     exit 1
 fi
 if grep -Eq '^define Build/Configure' "$FFMPEG_MAKEFILE" && \
-   ! awk '/^define Build\/Configure/,/^endef/' "$FFMPEG_MAKEFILE" | grep -q 'CONFIGURE_ARGS'; then
-    printf 'Custom Build/Configure in %s ignores CONFIGURE_ARGS; deinterlace disable would not take effect\n' "$FFMPEG_MAKEFILE" >&2
+   ! awk '/^define Build\/Configure/,/^endef/' "$FFMPEG_MAKEFILE" | grep -q 'FFMPEG_CONFIGURE'; then
+    printf 'Custom Build/Configure in %s ignores FFMPEG_CONFIGURE; deinterlace disable would not take effect\n' "$FFMPEG_MAKEFILE" >&2
     exit 1
 fi
-if ! grep -Fqx 'CONFIGURE_ARGS += --disable-filter=deinterlace_v4l2m2m' "$FFMPEG_MAKEFILE"; then
+if ! grep -Fqx 'FFMPEG_CONFIGURE += --disable-filter=deinterlace_v4l2m2m' "$FFMPEG_MAKEFILE"; then
     if ! grep -Eq '^\$\(eval \$\(call BuildPackage' "$FFMPEG_MAKEFILE"; then
         printf 'BuildPackage anchor not found in %s\n' "$FFMPEG_MAKEFILE" >&2
         exit 1
     fi
     FFMPEG_EVAL_LINE="$(grep -n -m1 -E '^\$\(eval \$\(call BuildPackage' "$FFMPEG_MAKEFILE" | cut -d: -f1)"
-    sed -i "${FFMPEG_EVAL_LINE}i CONFIGURE_ARGS += --disable-filter=deinterlace_v4l2m2m" "$FFMPEG_MAKEFILE"
+    sed -i "${FFMPEG_EVAL_LINE}i FFMPEG_CONFIGURE += --disable-filter=deinterlace_v4l2m2m" "$FFMPEG_MAKEFILE"
 fi
-if ! grep -Fqx 'CONFIGURE_ARGS += --disable-filter=deinterlace_v4l2m2m' "$FFMPEG_MAKEFILE"; then
+if ! grep -Fqx 'FFMPEG_CONFIGURE += --disable-filter=deinterlace_v4l2m2m' "$FFMPEG_MAKEFILE"; then
     printf 'deinterlace_v4l2m2m disable did not take effect in %s\n' "$FFMPEG_MAKEFILE" >&2
     exit 1
 fi
