@@ -210,7 +210,7 @@ def cmd_repo(argv):
     # (992_set-nss-load, 15_smp_affinity) must stay asserted in
     # diy.sh, and feeds.conf must keep the documented feed choice:
     # NSS feeds present, routing/telephony/video official
-    # openwrt-25.12, packages/luci immortalwrt (official luci has
+    # master, packages/luci immortalwrt master (roy 2026-12-23) (official luci has
     # no homeproxy/arpbind/usb-printer, measured 2026-12-22).
     offd = []
     def code_of(path):
@@ -301,11 +301,11 @@ def cmd_repo(argv):
             offd.append(f"files/etc/profile: deviation back: {bad}")
     feeds = code_of("feeds.conf")
     for need in ("src-git nss_packages ", "src-git sqm_scripts_nss ",
-                 "src-git packages https://github.com/immortalwrt/packages.git;openwrt-25.12",
-                 "src-git luci https://github.com/immortalwrt/luci.git;openwrt-25.12",
-                 "src-git routing https://github.com/openwrt/routing.git;openwrt-25.12",
-                 "src-git telephony https://github.com/openwrt/telephony.git;openwrt-25.12",
-                 "src-git video https://github.com/openwrt/video.git;openwrt-25.12"):
+                 "src-git packages https://github.com/immortalwrt/packages.git;master",
+                 "src-git luci https://github.com/immortalwrt/luci.git;master",
+                 "src-git routing https://github.com/openwrt/routing.git;master",
+                 "src-git telephony https://github.com/openwrt/telephony.git;master",
+                 "src-git video https://github.com/openwrt/video.git;master"):
         if need not in feeds:
             offd.append(f"feeds.conf: documented feed line missing: {need}")
     for cfgname in ("configs/re-ss-01.config", "configs/re-cs-02.config"):
