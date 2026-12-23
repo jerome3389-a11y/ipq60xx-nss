@@ -22,7 +22,7 @@ Firmware and U-Boot are not interchangeable between the two boards.
 
 ## Flashing
 
-First install: flash U-Boot, then flash `factory.bin` in the U-Boot web page (192.168.1.1); stock web UI cannot flash third-party firmware. Upgrades use `sysupgrade.bin` in LuCI. The U-Boot page can also flash stock firmware back.
+First install: flash U-Boot, then flash `factory.bin` in the U-Boot web page (192.168.1.1); stock web UI cannot flash third-party firmware. Upgrades use Firmware Update in the LuCI Flash page (one-click download and flash, settings kept). The U-Boot page can also flash stock firmware back.
 
 ## Default credentials
 
@@ -56,7 +56,6 @@ Produced upstream and not patched by this project. Severity: none = log noise on
 
 | Known issue | Severity | Scope |
 |---|---|---|
-| Online upgrade works; a false XHR failure was reported on reboot during flashing, fix pushed, not yet device-verified | low | online upgrade |
 | Old devices WiFi disconnect `excessive missing ACKs`, new devices fine. Tried, ineffective: multicast-to-unicast off, 802.11k/v off, channel change, uplink OFDMA/MU-MIMO disable patch and TQM firmware-drop patch (both tested ineffective on IPQ6018, removed); interference and weak signal excluded; `disassoc_low_ack 0` only changes the log. Suspected ath11k driver / closed radio firmware compatibility, unfixable | low | old device WiFi |
 | `block: unable to load configuration (fstab: Entry not found)` | none | log |
 | `hostapd: rmdir[ctrl_interface=/var/run/hostapd]: Permission denied`: netifd creates the directory, unprivileged hostapd cannot remove it | none | log only; WiFi unaffected |
