@@ -748,7 +748,7 @@ def cmd_repo(argv):
                 slim.append(f"{_c}: slim pin missing for {_p}")
             if re.search(rf"^CONFIG_PACKAGE_{re.escape(_p)}=y", _t, re.M):
                 slim.append(f"{_c}: slimmed package {_p} selected again")
-        for _p in ['ca-bundle', 'minidlna', 'sing-box']:
+        for _p in ['ca-bundle', 'minidlna', 'sing-box', 'luci-theme-argon']:
             if not re.search(rf"^CONFIG_PACKAGE_{re.escape(_p)}=y", _t, re.M):
                 slim.append(f"{_c}: kept package {_p} no longer selected (slim gate)")
     report("slim", slim)
@@ -791,6 +791,21 @@ def cmd_repo(argv):
             fc.append("flash.js catch does not hide modal on failure")
     report("flash-chain", fc)
     report("update-setsid", upd)
+
+    # Inline-sed result gate (2026-12-25 sweep): every workflow
+    # sed -i must be followed by an assertion on its result, so a
+    # silent no-op sed fails the build instead of shipping. The
+    # markers are the assertion error strings; deleting an
+    # assertion (or its sed) fails here. Mutation-tested.
+    ised = []
+    for _m in ['nss_ref injection failed', 'NSS firmware swap failed']:
+        if _m not in wf:
+            ised.append(f"workflow inline-sed result assertion missing: {_m}")
+    if wf.count("sed -i") > 3:
+        ised.append(f"workflow has {wf.count('sed -i')} inline sed -i, "
+                    f"only 3 inline sed gated; "
+                    f"add an assertion + marker for the new sed")
+    report("inline-sed-results", ised)
 
     failed = [n for n, p in results if p]
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
@@ -842,12 +857,10 @@ def cmd_patches(argv):
     return 1 if fails else 0
 
 
-ALLOWLIST = {
-    # M81 has no ipq-wifi package by design: its board-2.bin files
-    # ship via the files overlay, fetched at build time from
-    # hzyitc/openwrt-redmi-ax3000 and sha256-verified in the workflow.
-    "xiaomi_cr8808": {"ipq-wifi-xiaomi_cr8806"},
-}
+# No exemptions: every DEVICE_PACKAGES entry for re-ss-01/re-cs-02
+# must be selected. (A copied xiaomi_cr8808 entry sat here until
+# 2026-12-25; it could never match a JDCloud device.)
+ALLOWLIST = {}
 
 
 def norm(s):
@@ -863,18 +876,21 @@ def _devpkg_main(config_path, targetinfo_path, device):
                 if m:
                     selected.add(m.group(1))
     except OSError:
-        print("(no .config for device-package check; skipping)")
-        return 0
+        # Empty/missing never passes (2026-12-25 sweep): a missing
+        # .config means the gate checked nothing.
+        print(f"::error::DEVICE-PACKAGE CHECK: .config missing/unreadable: {config_path}")
+        return 1
     try:
         with open(targetinfo_path) as f:
             text = f.read()
     except OSError:
-        print("(no targetinfo file; skipping device-package check)")
-        return 0
+        print(f"::error::DEVICE-PACKAGE CHECK: targetinfo missing/unreadable: {targetinfo_path}")
+        return 1
 
     dev_norm = norm(device)
     allowed = ALLOWLIST.get(device, set())
     missing = 0
+    matched = 0
     for block in re.split(r"\n\s*\n", text):
         name = None
         pkgs = None
@@ -888,12 +904,17 @@ def _devpkg_main(config_path, targetinfo_path, device):
                 name = val
             elif key == "Target-Profile-Packages":
                 pkgs = val.split()
-        if not name or not pkgs:
+        if not name:
             continue
         n = norm(name)
         # Enabled profile = its name matches this build's device.
         if not n or (n not in dev_norm and dev_norm not in n):
             continue
+        matched += 1
+        if not pkgs:
+            print(f"::error::DEVICE-PACKAGE CHECK: profile {name} "
+                  f"lists no packages (empty result)")
+            return 1
         for pkg in pkgs:
             if pkg.startswith("-"):
                 continue  # negative selection: package to remove
@@ -906,6 +927,10 @@ def _devpkg_main(config_path, targetinfo_path, device):
                 print(f"::error::DEVICE PACKAGE NOT SELECTED: {pkg} "
                       f"(profile {name})")
                 missing += 1
+    if not matched:
+        print(f"::error::DEVICE-PACKAGE CHECK: no profile in "
+              f"{targetinfo_path} matches device {device} (empty result)")
+        return 1
     if missing:
         print(f"device-package check: {missing} device package(s) "
               f"missing for {device}")
@@ -919,7 +944,7 @@ def _devpkg_main(config_path, targetinfo_path, device):
 def cmd_device_packages(argv):
     if len(argv) != 4:
         print("usage: check.py device-packages <config> <targetinfo> <device>")
-        return 0
+        return 2
     return _devpkg_main(argv[1], argv[2], argv[3])
 
 
@@ -942,6 +967,11 @@ def cmd_artifact(argv):
     check("result:libffmpeg-mini-in-manifest", "libffmpeg-mini" in manifest)
     check("result:minidlna-in-manifest", "minidlna" in manifest)
     check("result:sing-box-in-manifest", "sing-box" in manifest)
+    # Fetcher result (2026-12-25 sweep, same as 50/807): online
+    # update downloads via uclient-fetch; it must ship. wget-ssl
+    # is NOT asserted absent here: argon pulls it in on 60xx
+    # (measured in image), unlike the stripped 50/807 builds.
+    check("result:uclient-fetch-in-manifest", "uclient-fetch" in manifest)
     check("slim-banned-absent", not (_banned & manifest), "present: " + ",".join(sorted(_banned & manifest)))
     # selected packages present in manifest (skip virtual/config-only)
     cfg = open(f"{ow}/.config", errors="ignore").read() if os.path.exists(f"{ow}/.config") else ""
@@ -1152,6 +1182,81 @@ def fail(msg):
     return 1
 
 
+def _sysupgrade_tar_errors(path):
+    """Deep-verify a sysupgrade tar (all three projects ship this
+    shape, measured on published images 2026-12-25): exactly one
+    sysupgrade-<board>/ dir holding CONTROL (BOARD=<board>),
+    kernel (FIT) and root (squashfs), all non-empty. Returns a
+    list of errors; empty = pass. Missing/unreadable = error,
+    never pass."""
+    errs = []
+    if not os.path.isfile(path):
+        return [f"sysupgrade image missing: {path}"]
+    if os.path.getsize(path) < 1024 * 1024:
+        errs.append(f"sysupgrade image too small (<1 MiB): {path}")
+    try:
+        tf = tarfile.open(path)
+        members = tf.getmembers()
+    except Exception as e:
+        return errs + [f"sysupgrade is not a readable tar: {path}: {e}"]
+    with tf:
+        files = {m.name.rstrip("/"): m for m in members if m.isfile()}
+        boards = sorted({n.split("/")[0] for n in files
+                         if n.startswith("sysupgrade-")})
+        if len(boards) != 1:
+            errs.append(f"sysupgrade tar board dirs {boards}, expected exactly one")
+            return errs
+        board_dir = boards[0]
+        board = board_dir[len("sysupgrade-"):]
+        for leaf, magic, label in (("kernel", bytes.fromhex("d00dfeed"), "FIT"),
+                                   ("root", b"hsqs", "squashfs")):
+            m = files.get(f"{board_dir}/{leaf}")
+            if m is None or m.size < 1024 * 1024:
+                errs.append(f"sysupgrade {leaf} missing/too small "
+                            f"({0 if m is None else m.size} bytes)")
+                continue
+            head = tf.extractfile(m).read(4)
+            if head != magic:
+                errs.append(f"sysupgrade {leaf} is not {label} "
+                            f"(magic {head.hex()})")
+        m = files.get(f"{board_dir}/CONTROL")
+        if m is None or m.size == 0:
+            errs.append("sysupgrade CONTROL missing/empty")
+        else:
+            body = tf.extractfile(m).read().decode(errors="ignore")
+            if f"BOARD={board}" not in body.splitlines():
+                errs.append(f"sysupgrade CONTROL BOARD mismatch: {body!r} "
+                            f"vs dir {board_dir}")
+    return errs
+
+
+def _fit_errors(path):
+    """FDT/FIT header structure check. The factory image is a FIT
+    (kernel) with the rootfs appended, so totalsize < file size is
+    expected; every header offset must land inside totalsize.
+    size_dt_struct exists only in FDT v17+ (Copilot 2026-12-25)."""
+    errs = []
+    data = open(path, "rb").read(64)
+    if len(data) < 40:
+        return [f"factory image shorter than an FDT header: {path}"]
+    (magic, totalsize, off_struct, off_strings, off_rsvmap,
+     version, last_comp, _cpuid, size_strings) = struct.unpack(">9I", data[:36])
+    size_struct = struct.unpack(">I", data[36:40])[0] if version >= 17 else None
+    fsize = os.path.getsize(path)
+    if magic != FIT_MAGIC:
+        errs.append(f"factory is not a FIT image (magic 0x{magic:08x})")
+    if not (40 <= totalsize <= fsize):
+        errs.append(f"FIT totalsize {totalsize} outside [40, file size {fsize}]")
+    if version not in (16, 17) or last_comp > version:
+        errs.append(f"FIT version {version}/{last_comp} not 16/17")
+    for label, off, size in (("dt_struct", off_struct, size_struct),
+                             ("dt_strings", off_strings, size_strings),
+                             ("mem_rsvmap", off_rsvmap, 16)):
+        if off >= totalsize or (size is not None and off + size > totalsize):
+            errs.append(f"FIT {label} [{off}, +{size}) outside totalsize {totalsize}")
+    return errs
+
+
 def _verify_main(factory, sysupgrade):
     status = 0
     for path in (factory, sysupgrade):
@@ -1164,15 +1269,15 @@ def _verify_main(factory, sysupgrade):
             status = fail(f"IMAGE TOO SMALL (<1 MiB, truncated?): {path} ({size} bytes)")
     if status:
         return status
-    with open(factory, "rb") as f:
-        magic = struct.unpack(">I", f.read(4))[0]
-    if magic != FIT_MAGIC:
-        return fail(
-            f"FACTORY IMAGE IS NOT A FIT IMAGE: {factory} "
-            f"(magic 0x{magic:08x}, expected 0xd00dfeed)"
-        )
-    print(f"factory.bin FIT magic OK (0xd00dfeed)")
-    print("=== FACTORY IMAGE OK ===")
+    # Content, not just magic/size (2026-12-25 sweep): factory FIT
+    # header structure + sysupgrade tar members.
+    for e in _fit_errors(factory):
+        status = fail(e)
+    for e in _sysupgrade_tar_errors(sysupgrade):
+        status = fail(e)
+    if status:
+        return status
+    print("=== FACTORY FIT + SYSUPGRADE TAR OK ===")
     return 0
 
 
