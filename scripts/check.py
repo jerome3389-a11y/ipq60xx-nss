@@ -957,11 +957,66 @@ def cmd_artifact(argv):
     _sb = rf("usr/bin/sing-box")
     check("result:sing-box-binary-exists", bool(root) and os.path.exists(_sb))
     if root and os.path.exists(_sb):
+        # Tag result from Go build info, not substring presence:
+        # sing-box include/*_stub.go (!with_X) embeds "rebuild with
+        # -tags with_X" error strings, so the tag name is present in
+        # the binary precisely when the tag is OFF (60xx artifact
+        # FAIL 2026-12-24, all 8). The build\t-tags= setting is the
+        # authoritative record; missing/ambiguous = FAIL.
         _b = open(_sb, "rb").read()
-        for _tag in (b"with_tailscale", b"with_cloudflared", b"with_openvpn",
-                     b"with_openconnect", b"with_acme", b"with_usbip",
-                     b"with_dhcp", b"with_naive_outbound"):
-            check(f"result:sing-box-no-{_tag.decode()}", _tag not in _b)
+        # Anchor to the ELF .go.buildinfo section (Copilot recheck:
+        # an unanchored whole-binary search accepts an ordinary
+        # embedded string spoofing the expected tags). No section
+        # or no -tags inside it = FAIL, never pass.
+        def _buildinfo_section(b):
+            try:
+                if b[:4] != b"\x7fELF":
+                    return b""
+                if b[5] not in (1, 2):
+                    return b""
+                _en = "little" if b[5] == 1 else "big"
+                def _int(off, size):
+                    return int.from_bytes(b[off:off + size], _en)
+                if b[4] == 2:  # ELF64
+                    _shoff, _shentsize = _int(40, 8), _int(58, 2)
+                    _shnum, _shstrndx = _int(60, 2), _int(62, 2)
+                    _off_at, _size_at, _word = 24, 32, 8
+                elif b[4] == 1:  # ELF32
+                    _shoff, _shentsize = _int(32, 4), _int(46, 2)
+                    _shnum, _shstrndx = _int(48, 2), _int(50, 2)
+                    _off_at, _size_at, _word = 16, 20, 4
+                else:
+                    return b""
+                def _sh(i):
+                    base = _shoff + i * _shentsize
+                    return (_int(base, 4),
+                            _int(base + _off_at, _word),
+                            _int(base + _size_at, _word))
+                _, _str_off, _str_size = _sh(_shstrndx)
+                _strtab = b[_str_off:_str_off + _str_size]
+                for i in range(_shnum):
+                    _name_at, _off, _size = _sh(i)
+                    _end = _strtab.find(b"\x00", _name_at)
+                    if _strtab[_name_at:_end] == b".go.buildinfo":
+                        return b[_off:_off + _size]
+            except Exception:
+                return b""
+            return b""
+        _bi = _buildinfo_section(_b)
+        _tag_sets = [set(t.decode(errors="ignore").split(","))
+                     for t in re.findall(rb"build\t-tags=([^\n]+)", _bi)]
+        _tags_ok = bool(_tag_sets) and all(_tag_sets) and \
+            all(s == _tag_sets[0] for s in _tag_sets)
+        check("result:sing-box-build-tags", _tags_ok,
+              f"{len(_tag_sets)} build-info tag set(s)")
+        _tags = _tag_sets[0] if _tags_ok else set()
+        for _tag in ("with_tailscale", "with_cloudflared", "with_openvpn",
+                     "with_openconnect", "with_acme", "with_usbip",
+                     "with_dhcp", "with_naive_outbound"):
+            check(f"result:sing-box-no-{_tag}", _tags_ok and _tag not in _tags)
+        for _tag in ("with_quic", "with_utls", "with_gvisor",
+                     "with_clash_api", "with_wireguard"):
+            check(f"result:sing-box-has-{_tag}", _tag in _tags)
     for rel in ["etc/init.d/zwrt-boot", "etc/sysctl.conf"]:
         p = rf(rel)
         check(f"rootfs:{rel}", os.path.exists(p))
@@ -991,7 +1046,10 @@ def cmd_artifact(argv):
     # be in the image, and the NSS layer must still be there.
     # Missing rootfs files fail via the exists checks, never pass.
     for rel in ("etc/uci-defaults/991_set-network.sh",
-                "etc/uci-defaults/999_auto-restart.sh"):
+                "etc/uci-defaults/999_auto-restart.sh",
+                # odhcpd.defaults installs renamed as 15_odhcpd;
+                # the source name in rootfs = stale duplicate.
+                "etc/uci-defaults/odhcpd.defaults"):
         check(f"official-absent:{rel}", bool(root) and not os.path.exists(rf(rel)))
     for rel in ("etc/uci-defaults/992_set-nss-load.sh",
                 "etc/uci-defaults/15_smp_affinity.sh",
@@ -1018,7 +1076,7 @@ def cmd_artifact(argv):
     # Stripped-file result assertions (2026-12-24): every diy.sh
     # section-8 strip target checked in the rootfs result, not
     # only by repo markers. Missing file fails, never passes.
-    for rel in ("etc/uci-defaults/odhcpd.defaults",
+    for rel in ("etc/uci-defaults/15_odhcpd",
                 "etc/config/dropbear", "etc/config/uhttpd",
                 "etc/init.d/uhttpd", "etc/init.d/boot",
                 "lib/wifi/mac80211.uc",
@@ -1032,7 +1090,7 @@ def cmd_artifact(argv):
     def rf_text(rel):
         return open(rf(rel), errors="ignore").read() \
             if root and os.path.exists(rf(rel)) else ""
-    t = rf_text("etc/uci-defaults/odhcpd.defaults")
+    t = rf_text("etc/uci-defaults/15_odhcpd")
     check("odhcpd-defaults-official",
           "dhcp.lan.dhcpv6=$V6MODE" in t
           and "dhcpv6=disabled" not in t
