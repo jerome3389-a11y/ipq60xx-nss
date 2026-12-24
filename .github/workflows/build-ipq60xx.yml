@@ -210,7 +210,7 @@ jobs:
           # workspace has no feeds.conf. CR880X does cd openwrt first
           # and then cp ../feeds.conf feeds.conf — same file, other cwd.)
           cp feeds.conf openwrt/feeds.conf
-          if [ -n "${{ inputs.nss_ref }}" ]; then sed -i -E "s#^(src-git nss(_packages)? [^ ^]+)\^[0-9a-f]{40}#\1^${{ inputs.nss_ref }}#" openwrt/feeds.conf; grep "^src-git nss" openwrt/feeds.conf; fi
+          if [ -n "${{ inputs.nss_ref }}" ]; then sed -i -E "s#^(src-git nss(_packages)? [^ ^]+)\^[0-9a-f]{40}#\1^${{ inputs.nss_ref }}#" openwrt/feeds.conf; grep -Eq "^src-git nss(_packages)? [^ ]+\^${{ inputs.nss_ref }}$" openwrt/feeds.conf || { echo "::error::nss_ref injection failed: feeds.conf nss pin != inputs.nss_ref"; exit 1; }; grep "^src-git nss" openwrt/feeds.conf; fi
 
       - name: Compute ccache key
         id: ccache-key
@@ -398,6 +398,7 @@ jobs:
           if [ "${{ inputs.firmware }}" = "12.2" ]; then
             sed -i 's/^CONFIG_NSS_FIRMWARE_VERSION_12_5=y$/# CONFIG_NSS_FIRMWARE_VERSION_12_5 is not set/' .config
             sed -i 's/^# CONFIG_NSS_FIRMWARE_VERSION_12_2 is not set$/CONFIG_NSS_FIRMWARE_VERSION_12_2=y/' .config
+            grep -qx '# CONFIG_NSS_FIRMWARE_VERSION_12_5 is not set' .config && grep -qx 'CONFIG_NSS_FIRMWARE_VERSION_12_2=y' .config || { echo "::error::NSS firmware swap failed: 12.5 off / 12_2 on not in .config"; exit 1; }
           fi
           make defconfig 2>&1 | python3 ../scripts/check.py filter-noise
           # --- Defconfig guard: EVERY missing symbol reported at once ---
