@@ -20,7 +20,11 @@
 #      base tree's default-config deviations in the cloned tree so a
 #      first boot is official OpenWrt plus the ZWRT preset layer
 #      (files/ overlay + zwrt-boot) and the NSS layer, nothing else.
-#      Banner/profile are official-verbatim files/ overlays instead.
+#      Banner/profile deviations are stripped in the base tree
+#      (8i); no files/ overlay, so the base-files install SED
+#      replaces %PATH% / %D %V %C (an overlay bypasses it and
+#      shipped a literal %PATH%, breaking the login shell PATH,
+#      found on device 2026-12-24).
 #   9. ffmpeg deinterlace_v4l2m2m filter off (2026-12-23): the
 #      packages master 140 patch adds the filter with no configure
 #      dependency on libdrm/v4l2-m2m, so it compiles unconditionally
@@ -520,6 +524,68 @@ replace_checked "$MAC80211_UC" \
     "s/disabled='0'/disabled='\\\${defaults ? 0 : 1}'/"
 if grep -q 'ImmortalWrt' "$MAC80211_UC"; then
     echo "FAIL ImmortalWrt SSID remains in $MAC80211_UC"; exit 1
+fi
+
+# 8i. banner/profile: strip the ImmortalWrt deviations in the
+# base-files source, keep the %PATH% / %D %V %C placeholders for
+# the upstream install SED. Measured against the pinned base
+# (71395dd8) 2026-12-24: profile differs from official only by
+# the alias/mkshrc/arp/ldd block below; banner differs in the
+# whole ASCII art (BE FREE AND UNAFRAID vs WIRELESS FREEDOM),
+# the %D %V, %C line is identical. A files/ overlay of the
+# official templates bypassed the SED and shipped literal
+# %PATH% (login shell had no PATH; scripts were unaffected).
+BASE_PROFILE=package/base-files/files/etc/profile
+BASE_BANNER=package/base-files/files/etc/banner
+[ -f "$BASE_PROFILE" ] || { echo "FAIL missing $BASE_PROFILE"; exit 1; }
+[ -f "$BASE_BANNER" ] || { echo "FAIL missing $BASE_BANNER"; exit 1; }
+python3 - <<'PYEOF'
+import sys
+p = "package/base-files/files/etc/profile"
+t = open(p).read()
+block = """[ -x /bin/more ] || alias more='less'
+[ -x /usr/bin/vim ] && alias vi='vim' || alias vim='vi'
+
+alias l='ls -lF'
+alias la='ls -a'
+alias ll='ls -alF'
+alias ls='ls --color=auto'
+
+[ -z "$KSH_VERSION" -o \\! -s /etc/mkshrc ] || . /etc/mkshrc
+
+[ -x /usr/bin/arp -o -x /sbin/arp ] || arp() { cat /proc/net/arp; }
+[ -x /usr/bin/ldd ] || ldd() { LD_TRACE_LOADED_OBJECTS=1 $*; }
+
+"""
+if block in t:
+    open(p, "w").write(t.replace(block, ""))
+elif any(s in t for s in ("alias ", "mkshrc", "arp()", "ldd()")):
+    print("FAIL profile deviation block changed shape; refusing to guess", file=sys.stderr)
+    sys.exit(1)
+PYEOF
+grep -qF 'export PATH="%PATH%"' "$BASE_PROFILE" || {
+    echo 'FAIL profile %PATH% placeholder missing; install SED would have nothing to replace'; exit 1; }
+if grep -qE 'alias |mkshrc|arp\(\)|ldd\(\)|ImmortalWrt' "$BASE_PROFILE"; then
+    echo "FAIL profile deviation remains in $BASE_PROFILE"; exit 1
+fi
+if grep -q 'BE FREE AND UNAFRAID' "$BASE_BANNER"; then
+    cat > "$BASE_BANNER" <<'BANNEREOF'
+  _______                     ________        __
+ |       |.-----.-----.-----.|  |  |  |.----.|  |_
+ |   -   ||  _  |  -__|     ||  |  |  ||   _||   _|
+ |_______||   __|_____|__|__||________||__|  |____|
+          |__| W I R E L E S S   F R E E D O M
+ -----------------------------------------------------
+ %D %V, %C Dave's Guitar
+ -----------------------------------------------------
+BANNEREOF
+elif ! grep -q 'W I R E L E S S' "$BASE_BANNER"; then
+    echo "FAIL banner is neither ImmortalWrt nor official shape: $BASE_BANNER"; exit 1
+fi
+grep -qF '%D %V, %C' "$BASE_BANNER" || {
+    echo 'FAIL banner %D %V %C placeholder missing; install SED would have nothing to replace'; exit 1; }
+if grep -qE 'ImmortalWrt|BE FREE AND UNAFRAID' "$BASE_BANNER"; then
+    echo "FAIL banner deviation remains in $BASE_BANNER"; exit 1
 fi
 
 # --- 9. ffmpeg deinterlace_v4l2m2m filter off (2026-12-23) ---

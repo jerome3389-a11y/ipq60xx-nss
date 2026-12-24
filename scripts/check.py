@@ -394,7 +394,9 @@ def cmd_repo(argv):
     # fullcone NAT on by default, shellsync/syncdial in ppp,
     # mac80211 CN/ImmortalWrt/open-AP defaults, banner/profile
     # branding, default-settings package) are stripped in
-    # scripts/diy.sh section 8 + official banner/profile overlays,
+    # scripts/diy.sh section 8 (8i strips banner/profile in the
+    # base tree; a files/ overlay bypasses the base-files install
+    # SED and shipped literal %PATH%, device-found 2026-12-24),
     # so first boot is official + ZWRT preset + NSS. Deleting any
     # one strip step reintroduces that deviation silently; comment
     # lines are stripped first so a mention cannot pass, and a
@@ -477,20 +479,31 @@ def cmd_repo(argv):
                  "sed -i '/hotplug-call dhcpv6/d'",
                  # 8h mac80211.uc country/ssid/disabled
                  r'\|\| "CN"', "ssid=.*OpenWrt",
-                 r"disabled=.*defaults \? 0 : 1"):
+                 r"disabled=.*defaults \? 0 : 1",
+                 # 8i banner/profile strip in base tree
+                 "package/base-files/files/etc/profile",
+                 "package/base-files/files/etc/banner",
+                 "BE FREE AND UNAFRAID", "alias ll=",
+                 'export PATH="%PATH%"', "%D %V, %C"):
         if need not in diy:
             offd.append(f"scripts/diy.sh: official-defaults step missing: {need}")
     if "s/ImmortalWrt/ZWRT" in diy or "s/OpenWrt/ZWRT" in diy:
         offd.append("scripts/diy.sh: old SSID rename back (base must stay official OpenWrt)")
-    banner = code_of("files/etc/banner")
-    if banner and "W I R E L E S S" not in banner:
-        offd.append("files/etc/banner: not the official OpenWrt banner")
-    if "ImmortalWrt" in banner or "BE FREE AND UNAFRAID" in banner:
-        offd.append("files/etc/banner: ImmortalWrt banner back")
-    profile = code_of("files/etc/profile")
-    for bad in ("alias ll=", "alias la=", "ImmortalWrt"):
-        if bad in profile:
-            offd.append(f"files/etc/profile: deviation back: {bad}")
+    # No banner/profile overlay: it bypasses the base-files
+    # install SED (%PATH% / %D %V %C stay literal). And no
+    # unreplaced %PLACEHOLDER% anywhere under files/.
+    for rel in ("files/etc/banner", "files/etc/profile"):
+        if os.path.exists(rel):
+            offd.append(f"{rel}: overlay back (bypasses install SED, "
+                        "ships literal placeholders)")
+    for base, _, fnames in os.walk("files"):
+        for fn in fnames:
+            p = os.path.join(base, fn)
+            body = open(p, errors="ignore").read()
+            m = re.search(r"%[A-Z][A-Z0-9_-]*%", body)
+            if m:
+                offd.append(f"{p}: unreplaced placeholder {m.group(0)} "
+                            "in overlay")
     feeds = code_of("feeds.conf")
     for need in ("src-git nss_packages ", "src-git sqm_scripts_nss ",
                  "src-git packages https://github.com/immortalwrt/packages.git;master",
@@ -929,10 +942,12 @@ def cmd_artifact(argv):
         check(f"official-present:{rel}", bool(root) and os.path.exists(rf(rel)))
     if root and os.path.exists(rf("etc/banner")):
         t = open(rf("etc/banner"), errors="ignore").read()
-        check("banner-official", "W I R E L E S S" in t and "ImmortalWrt" not in t)
+        check("banner-official", "W I R E L E S S" in t and "ImmortalWrt" not in t
+              and not re.search(r"%[DVC]\b", t))
     if root and os.path.exists(rf("etc/profile")):
         t = open(rf("etc/profile"), errors="ignore").read()
-        check("profile-official", "alias ll=" not in t)
+        check("profile-official", "alias ll=" not in t and "%PATH%" not in t
+              and 'export PATH="/usr/sbin:/usr/bin:/sbin:/bin"' in t)
     if root and os.path.exists(rf("etc/config/dhcp")):
         t = open(rf("etc/config/dhcp"), errors="ignore").read()
         check("dhcp-conf-official",
