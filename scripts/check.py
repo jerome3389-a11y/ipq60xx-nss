@@ -997,7 +997,7 @@ def cmd_artifact(argv):
          ["option adb_mirror", "option adb_mirror_custom",
           "option adb_fetchcmd 'uclient-fetch'"]),
         ("etc/init.d/zwrt-boot",
-         ["adblock_fetch_fix", "adb_fetchcmd",
+         ["adblock_fetch_fix", "adb_fetchcmd", "stale_migrate", "fix_fstab",
           "/usr/libexec/wget-ssl"]),
         ("www/luci-static/resources/view/system/flash.js",
          ["hk.gh-proxy.org", "gh-proxy.org", "cdn.gh-proxy.org",
