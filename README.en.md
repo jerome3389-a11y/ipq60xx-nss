@@ -6,7 +6,7 @@ OpenWrt firmware for JDCloud/京东云 AX1800 (RE-SS-01) / AX6600 (RE-CS-02) wit
 
 [![downloads](https://img.shields.io/github/downloads/jerome3389-a11y/ipq60xx-nss/total)](https://github.com/jerome3389-a11y/ipq60xx-nss/releases) [![release](https://img.shields.io/github/v/release/jerome3389-a11y/ipq60xx-nss)](https://github.com/jerome3389-a11y/ipq60xx-nss/releases) [![build](https://github.com/jerome3389-a11y/ipq60xx-nss/actions/workflows/build-ipq60xx.yml/badge.svg)](https://github.com/jerome3389-a11y/ipq60xx-nss/actions/workflows/build-ipq60xx.yml)
 
-> Status: RE-SS-01 flash-tested on hardware (6.18 beta, 2026-12-15); RE-CS-02 not yet verified.
+> Status: RE-SS-01 flash-tested on hardware (stable 51, 2026-12-25); online update/manual upload on the current line not yet device-verified; RE-CS-02 not yet verified.
 >
 > Upstream: [laipeng668/immortalwrt](https://github.com/laipeng668/immortalwrt)
 
