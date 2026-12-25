@@ -305,6 +305,57 @@ config global
 FSTAB
 }
 
+# --- Stale retained-config migration (every boot, idempotent) ---
+# Exact legacy signatures only; ambiguous user values untouched.
+stale_migrate() {
+	local changed_uhttpd=0 changed_dhcp=0
+	if uci -q get uhttpd.main.listen_https >/dev/null 2>&1; then
+		uci delete uhttpd.main.listen_https && uci commit uhttpd && changed_uhttpd=1
+	fi
+	[ "$changed_uhttpd" = 1 ] && /etc/init.d/uhttpd restart >/dev/null 2>&1
+	if [ "$(uci -q get dhcp.@dnsmasq[0].dns_redirect)" = "1" ]; then
+		uci set dhcp.@dnsmasq[0].dns_redirect='0' && uci commit dhcp && changed_dhcp=1
+	fi
+	[ "$changed_dhcp" = 1 ] && /etc/init.d/dnsmasq restart >/dev/null 2>&1
+
+	# Deleted-feature references (exact signatures, tool absent)
+	if [ ! -e /usr/lib/nftables/libfullcone.so ] && [ ! -e /usr/sbin/fullconenat ]; then
+		for o in fullcone fullcone6; do
+			uci -q get firewall.@defaults[0].$o >/dev/null 2>&1 && \
+				uci delete firewall.@defaults[0].$o && uci commit firewall
+			done
+	fi
+	if [ ! -e /etc/ssl/certs/ca-certificates.crt ] && [ -e /etc/ssl/certs/ca-bundle.crt ]; then
+		for f in /etc/config/aria2 /etc/config/ttyd /etc/config/homeproxy; do
+			[ -f "$f" ] && grep -q 'ca-certificates.crt' "$f" && \
+				sed -i 's|/etc/ssl/certs/ca-certificates.crt|/etc/ssl/certs/ca-bundle.crt|g' "$f"
+		done
+	fi
+	# fstab mounts with deleted fstype: disable, never delete user entry
+	for s in $(uci -q show fstab | sed -nE "s/^fstab\.([^.]*)\.fstype='(btrfs|f2fs)'.*/\1/p"); do
+		uci set fstab.$s.enabled='0' && uci commit fstab
+		echo "zwrt-boot: fstab $s disabled, fstype not in image" >&2
+	done
+	# homeproxy deleted node types: named warning only (schema unverified)
+	if [ -f /etc/config/homeproxy ]; then
+		grep -Eq "option (type|protocol) '(naive|tailscale|cloudflared|openvpn|openconnect|acme|usbip)'" /etc/config/homeproxy && \
+			echo "zwrt-boot: homeproxy node uses type removed from sing-box; fix or remove that node" >&2
+	fi
+	# LuCI deleted theme / unregistered lang
+	theme=$(uci -q get luci.main.mediaurlbase)
+	if [ -n "$theme" ] && [ ! -d "/www$theme" ]; then
+		uci set luci.main.mediaurlbase='/luci-static/argon' && uci commit luci
+	fi
+	if [ "$(uci -q get luci.main.lang)" = "zh-cn" ]; then
+		uci set luci.main.lang='zh_cn' && uci commit luci
+	fi
+	# IPv6 marker/config decoupling: marker kept but PD values gone
+	if [ -f /etc/zwrt-ipv6pd-done ] && ! uci -q get dhcp.lan.dhcpv6 >/dev/null 2>&1; then
+		rm -f /etc/zwrt-ipv6pd-done
+	fi
+	return 0
+}
+
 start() {
 	if [ ! -f /etc/zwrt-firstboot-done ]; then
 		[ -f /etc/wifi-preset-done ] || first_boot
@@ -312,6 +363,7 @@ start() {
 	fi
 	wifi_preset
 	keep_multicast
+	stale_migrate
 	ipv6_preset
 	adblock_fetch_fix
 	[ -f /etc/urandom.seed ] || dd if=/dev/urandom of=/etc/urandom.seed bs=512 count=1 2>/dev/null
