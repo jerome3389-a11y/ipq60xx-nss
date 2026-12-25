@@ -20,3 +20,8 @@ config adblock 'global'
 	list adb_feed 'adguard'
 	list adb_feed 'yoyo'
 	list adb_feed 'disconnect'
+	# Feed download mirror (LuCI Feed Selection tab): '' = direct,
+	# jsdelivr-fastly/gcore, a verified prefix relay, or 'custom'
+	# with adb_mirror_custom as the prefix. GitHub-hosted feeds only.
+	option adb_mirror ''
+	option adb_mirror_custom ''
